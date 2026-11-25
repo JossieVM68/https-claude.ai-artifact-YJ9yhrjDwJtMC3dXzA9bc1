@@ -387,7 +387,9 @@ def default_charge(prefs: dict, fam: Family | None, minutes: int, n_kids: int) -
 # ---------------- Inicio ----------------
 
 @app.get("/", response_class=HTMLResponse)
-def dashboard(request: Request):
+def dashboard(request: Request, lang: str = ""):
+    if not request.session.get("uid") or lang:
+        return public_home(request, lang)
     require_login(request)
     db = SessionLocal()
     try:
@@ -415,13 +417,14 @@ def dashboard(request: Request):
                 if not last or (t - last).days >= 42:
                     due_eval.append((c, last))
         followups = [f for f in fams if f.status in ("interesada", "evaluacion")]
+        requests_new = [f for f in fams if f.is_new]
         checklist = get_setting(db, "tut_checklist")
         n_items = sum(len(items) for _, items in PLAN)
         n_done = sum(1 for _, items in PLAN for k, _ in items if checklist.get(k))
         return render(request, "dashboard.html", prefs=prefs, active=active, fams=fams, upcoming=upcoming,
                       overdue=overdue, paid_month=paid_month, tax=paid_month * float(prefs["tax_pct"]) / 100,
                       owed=owed, due_eval=due_eval, followups=followups, plan=PLAN, checklist=checklist,
-                      n_items=n_items, n_done=n_done)
+                      n_items=n_items, n_done=n_done, requests_new=requests_new)
     finally:
         db.close()
 
@@ -511,14 +514,24 @@ def family_page(request: Request, fid: int):
     db = SessionLocal()
     try:
         f = _get_family(db, fid)
+        if f.is_new:
+            f.is_new = False
+            db.commit()
         child_ids = [c.id for c in f.children]
         lessons = []
         if child_ids:
             lessons = db.scalars(select(Lesson).options(selectinload(Lesson.attendees).selectinload(Attendee.child))
                                  .join(Attendee).where(Attendee.child_id.in_(child_ids))
                                  .order_by(Lesson.day.desc(), Lesson.start.desc()).limit(40)).unique().all()
+        prefs = get_setting(db, "tut_prefs")
+        portal_url = (base_url(request) + "/p/" + f.portal_token) if f.portal_token else ""
+        share = ""
+        if portal_url:
+            share = wa_link(f.phone, f"Hola {f.parent_name}, aquí puede ver las clases, el progreso y los pagos de su "
+                                     f"niño: {portal_url}  (Es privado, por favor no lo comparta.) — Josefina")
         return render(request, "family.html", f=f, lessons=lessons, balance=fam_balance(db, f),
-                      statuses=FAMILY_STATUSES, sources=SOURCES, child_ids=child_ids)
+                      statuses=FAMILY_STATUSES, sources=SOURCES, child_ids=child_ids, portal_url=portal_url,
+                      share=share, prefs=prefs)
     finally:
         db.close()
 
@@ -983,7 +996,7 @@ def materials(request: Request):
     require_login(request)
     db = SessionLocal()
     try:
-        return render(request, "materials.html", prefs=get_setting(db, "tut_prefs"))
+        return render(request, "materials.html", prefs=get_setting(db, "tut_prefs"), site=base_url(request))
     finally:
         db.close()
 
@@ -1076,5 +1089,156 @@ async def change_password(request: Request):
         request.session["pv"] = version
         flash(request, "Contraseña cambiada (también cambia en Mi Búsqueda).")
         return RedirectResponse("/ajustes", 303)
+    finally:
+        db.close()
+
+
+# ================= Parte pública (lo que ven los padres) =================
+
+from urllib.parse import quote  # noqa: E402
+
+from .public_text import RULES, SKILLS_EN, T  # noqa: E402
+
+_requests: dict[str, list[float]] = defaultdict(list)
+
+
+def base_url(request: Request) -> str:
+    return (config.APP_URL or str(request.base_url)).rstrip("/")
+
+
+def wa_link(phone: str, text: str) -> str:
+    digits = "".join(ch for ch in (phone or "") if ch.isdigit())
+    if len(digits) == 10:
+        digits = "1" + digits
+    return f"https://wa.me/{digits}?text={quote(text)}" if digits else f"https://wa.me/?text={quote(text)}"
+
+
+def pick_lang(request: Request, lang: str) -> str:
+    if lang in T:
+        request.session["lang"] = lang
+        return lang
+    saved = request.session.get("lang")
+    if saved in T:
+        return saved
+    accept = request.headers.get("accept-language", "").lower()
+    return "en" if accept.startswith("en") else "es"
+
+
+def render_public(request: Request, name: str, lang: str, **ctx) -> HTMLResponse:
+    db = SessionLocal()
+    try:
+        prefs = get_setting(db, "tut_prefs")
+    finally:
+        db.close()
+    t = T[lang]
+    ctx.update(request=request, csrf=csrf_token(request), lang=lang, t=t, prefs=prefs, rules=RULES[lang],
+               wa=wa_link(prefs.get("phone", ""), t["wa_hello"]) if prefs.get("phone") else "",
+               money=money, today=today(), flashes=request.session.pop("flash", []))
+    resp = templates.TemplateResponse(request, name, ctx)
+    return resp
+
+
+def public_home(request: Request, lang: str = "") -> HTMLResponse:
+    lang = pick_lang(request, lang)
+    form = request.session.pop("form", {})
+    return render_public(request, "public/home.html", lang, form=form)
+
+
+@app.post("/solicitud")
+async def public_request(request: Request):
+    form = await form_checked(request)
+    lang = pick_lang(request, "")
+    t = T[lang]
+    if s(form, "website", 100):  # trampa para robots: las personas no ven este campo
+        return RedirectResponse("/gracias", 303)
+    ip = client_ip(request)
+    now = time.time()
+    _requests[ip] = [x for x in _requests[ip] if now - x < 3600]
+    keep = {k: s(form, k, 500) for k in ("parent_name", "phone", "email", "child_name", "birthdate", "language",
+                                         "place", "when", "message")}
+    if len(_requests[ip]) >= 5:
+        flash(request, t["err_many"], "error")
+        return RedirectResponse("/#pedir", 303)
+    if not keep["parent_name"] or not keep["phone"] or not keep["child_name"]:
+        request.session["form"] = keep
+        flash(request, t["err_fields"], "error")
+        return RedirectResponse("/#pedir", 303)
+    if not form.get("consent"):
+        request.session["form"] = keep
+        flash(request, t["err_consent"], "error")
+        return RedirectResponse("/#pedir", 303)
+    _requests[ip].append(now)
+    bd = d(form, "birthdate")
+    if bd and not (today().year - 12 <= bd.year <= today().year):
+        bd = None
+    notes = "\n".join(x for x in [
+        "Solicitud desde la página web (" + ("inglés" if lang == "en" else "español") + ").",
+        f"Idioma de las clases: {keep['language']}" if keep["language"] else "",
+        f"Lugar preferido: {keep['place']}" if keep["place"] else "",
+        f"Días y horas: {keep['when']}" if keep["when"] else "",
+        f"Mensaje: {keep['message']}" if keep["message"] else "",
+    ] if x)
+    db = SessionLocal()
+    try:
+        f = Family(parent_name=keep["parent_name"][:200], phone=keep["phone"][:60], email=keep["email"][:200],
+                   language="Inglés" if lang == "en" else "Español", source="Página web", status="interesada",
+                   notes=notes, is_new=True)
+        db.add(f)
+        db.flush()
+        c = Child(family_id=f.id, name=keep["child_name"][:200], birthdate=bd)
+        c.program = suggest_program(c)
+        db.add(c)
+        db.commit()
+    finally:
+        db.close()
+    return RedirectResponse("/gracias", 303)
+
+
+@app.get("/gracias", response_class=HTMLResponse)
+def public_thanks(request: Request):
+    return render_public(request, "public/thanks.html", pick_lang(request, ""))
+
+
+@app.get("/p/{token}", response_class=HTMLResponse)
+def portal(request: Request, token: str, lang: str = ""):
+    if len(token) < 20:
+        raise HTTPException(404, "Enlace no válido.")
+    db = SessionLocal()
+    try:
+        f = db.scalar(select(Family).options(selectinload(Family.children).selectinload(Child.assessments),
+                                             selectinload(Family.payments)).where(Family.portal_token == token))
+        if not f or not hmac.compare_digest(f.portal_token or "", token):
+            raise HTTPException(404, "Este enlace ya no funciona. Pídele uno nuevo a Josefina.")
+        if not lang:
+            lang = "en" if f.language.lower().startswith(("ingl", "engl")) else "es"
+        lang = pick_lang(request, lang)
+        ids = [c.id for c in f.children]
+        t0 = today()
+        upcoming, given = [], []
+        if ids:
+            q = select(Lesson).options(selectinload(Lesson.attendees).selectinload(Attendee.child)).join(Attendee) \
+                .where(Attendee.child_id.in_(ids))
+            upcoming = db.scalars(q.where(Lesson.day >= t0, Lesson.status == "programada")
+                                  .order_by(Lesson.day, Lesson.start).limit(12)).unique().all()
+            given = db.scalars(q.where(Lesson.status == "dada").order_by(Lesson.day.desc()).limit(12)).unique().all()
+        skill_names = SKILLS_EN if lang == "en" else dict(SKILLS)
+        return render_public(request, "public/portal.html", lang, f=f, upcoming=upcoming, given=given, ids=ids,
+                             balance=fam_balance(db, f), skill_names=skill_names, token=token)
+    finally:
+        db.close()
+
+
+@app.post("/familias/{fid}/portal")
+async def portal_make(request: Request, fid: int):
+    require_login(request)
+    form = await form_checked(request)
+    db = SessionLocal()
+    try:
+        f = _get_family(db, fid)
+        f.portal_token = None if form.get("off") else secrets.token_urlsafe(24)
+        db.commit()
+        flash(request, "Enlace del portal apagado." if form.get("off") else
+              "Enlace nuevo listo. Si había uno anterior, ya no funciona.")
+        return RedirectResponse(f"/familias/{fid}#portal", 303)
     finally:
         db.close()

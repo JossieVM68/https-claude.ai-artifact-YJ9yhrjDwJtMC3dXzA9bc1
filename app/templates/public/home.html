@@ -1,0 +1,71 @@
+{% extends "public/base.html" %}
+{% block content %}
+<section class="pub-hero">
+  <div style="font-size:3rem">🍎📚✏️</div>
+  <h1>{{ t.title }}</h1>
+  <p class="lead">{{ t.tagline }}</p>
+  <div class="actions" style="justify-content:center">
+    <a class="btn primary big" href="#pedir">{{ t.cta }}</a>
+    {% if wa %}<a class="btn wa big" href="{{ wa }}" target="_blank" rel="noopener">{{ t.cta_wa }}</a>{% endif %}
+  </div>
+  <p class="muted small mt">📍 {{ t.area }}</p>
+</section>
+
+<div class="card narrow">
+  <h2>{{ t.about_h }} 👋</h2>
+  <ul>{% for x in t.about %}<li>{{ x }}</li>{% endfor %}</ul>
+</div>
+
+<h2 class="section-h">{{ t.programs_h }}</h2>
+<div class="grid3">
+  {% for name, ages, desc in t.programs %}
+  <div class="card prog"><h3>{{ name }}</h3><span class="tag">{{ ages }}</span><p style="margin:0">{{ desc }}</p></div>
+  {% endfor %}
+</div>
+
+<h2 class="section-h">{{ t.how_h }}</h2>
+<div class="grid3">
+  {% for h, p in t.how %}
+  <div class="card step"><span class="n">{{ loop.index }}</span><div><strong>{{ h }}</strong><p class="muted" style="margin:4px 0 0">{{ p }}</p></div></div>
+  {% endfor %}
+</div>
+
+<div class="grid2 mt">
+  <div class="card">
+    <h2>{{ t.prices_h }}</h2>
+    <div class="price"><span>{{ t.p_eval }}</span><strong>{{ t.free }}</strong></div>
+    <div class="price"><span>{{ t.p_hour }}</span><strong>${{ prefs.rate_hour }}</strong></div>
+    <div class="price"><span>{{ t.p_45 }}</span><strong>${{ prefs.rate_45 }}</strong></div>
+    <div class="price"><span>{{ t.p_pair }}</span><strong>${{ prefs.rate_pair_child }}</strong></div>
+    <div class="price"><span>{{ t.p_pack }}</span><strong>${{ prefs.package_8 }}</strong></div>
+    <p class="muted small mt">{{ t.schedule }}</p>
+  </div>
+  <div class="card faq">
+    <h2>{{ t.faq_h }}</h2>
+    {% for q, a in t.faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}
+  </div>
+</div>
+
+<div class="card narrow" id="pedir">
+  <h2>{{ t.form_h }}</h2>
+  <p class="muted">{{ t.form_intro }}</p>
+  <form method="post" action="/solicitud">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="grid2 tight">
+      <label>{{ t.f_parent }}<input name="parent_name" value="{{ form.parent_name or '' }}" autocomplete="name" required></label>
+      <label>{{ t.f_phone }}<input name="phone" type="tel" value="{{ form.phone or '' }}" autocomplete="tel" required></label>
+      <label>{{ t.f_child }}<input name="child_name" value="{{ form.child_name or '' }}" required></label>
+      <label>{{ t.f_birth }}<input name="birthdate" type="date" value="{{ form.birthdate or '' }}"></label>
+      <label>{{ t.f_lang }}<select name="language">{% for o in t.f_lang_opts %}<option {{ 'selected' if form.language == o }}>{{ o }}</option>{% endfor %}</select></label>
+      <label>{{ t.f_place }}<select name="place">{% for o in t.f_place_opts %}<option {{ 'selected' if form.place == o }}>{{ o }}</option>{% endfor %}</select></label>
+      <label>{{ t.f_email }}<input name="email" type="email" value="{{ form.email or '' }}" autocomplete="email"></label>
+      <label>{{ t.f_when }}<input name="when" value="{{ form.when or '' }}" placeholder="{{ t.f_when_ph }}"></label>
+    </div>
+    <label>{{ t.f_msg }}<textarea name="message" rows="3" placeholder="{{ t.f_msg_ph }}">{{ form.message or '' }}</textarea></label>
+    <label class="check" style="margin-bottom:14px;font-weight:600"><input type="checkbox" name="consent" required> {{ t.f_consent }}</label>
+    <button class="btn primary big full">{{ t.f_send }}</button>
+    <p class="muted small center">{{ t.f_note }}</p>
+  </form>
+</div>
+{% endblock %}

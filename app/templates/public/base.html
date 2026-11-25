@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ t.title }}{% endblock %} · {{ prefs.business_name }}</title>
+<meta name="description" content="{{ t.tagline }}">
+{% block robots %}{% endblock %}
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/static/style.css?v=2">
+</head>
+<body>
+<header class="pub-top">
+  <a class="brand" href="/?lang={{ lang }}"><span class="logo">🍎</span> {{ prefs.business_name }}</a>
+  <a class="btn ghost" href="{{ request.url.path }}?lang={{ t.lang_other_code }}">{{ t.lang_other }}</a>
+</header>
+<main class="wrap">
+  {% for kind, msg in flashes %}<div class="flash {{ kind }}">{{ msg }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="pub-foot">
+  {{ prefs.business_name }} · {{ t.footer }}<br>
+  {% block footer_extra %}<a href="/login" class="muted">{{ t.admin }}</a>{% endblock %}
+</footer>
+<script src="/static/app.js?v=2"></script>
+</body>
+</html>

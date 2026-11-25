@@ -16,3 +16,6 @@ SECRET_KEY = os.getenv("SECRET_KEY") or ("" if IS_PROD else "dev-only-" + secret
 SETUP_CODE = os.getenv("SETUP_CODE", "")
 
 APP_TZ = os.getenv("APP_TZ", "America/Chicago")
+
+# Dirección pública de la app (Render la pone sola en RENDER_EXTERNAL_URL)
+APP_URL = os.getenv("APP_URL", os.getenv("RENDER_EXTERNAL_URL", ""))

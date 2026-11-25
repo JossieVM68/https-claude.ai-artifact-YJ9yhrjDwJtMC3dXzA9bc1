@@ -48,6 +48,8 @@ class Family(Base):
     rules_signed: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    portal_token: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+    is_new: Mapped[bool] = mapped_column(Boolean, default=False)
     children: Mapped[list["Child"]] = relationship(back_populates="family", cascade="all, delete-orphan",
                                                    order_by="Child.id")
     payments: Mapped[list["Payment"]] = relationship(back_populates="family", cascade="all, delete-orphan",
@@ -184,3 +186,12 @@ def set_setting(db, key: str, value: Any) -> None:
 
 def init_db() -> None:
     Base.metadata.create_all(engine)
+    # Columnas agregadas después de la primera versión (create_all no las agrega a tablas existentes)
+    from sqlalchemy import inspect, text
+    cols = {c["name"] for c in inspect(engine).get_columns("tut_families")}
+    with engine.begin() as conn:
+        if "portal_token" not in cols:
+            conn.execute(text("ALTER TABLE tut_families ADD COLUMN portal_token VARCHAR(64)"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_tut_families_portal_token ON tut_families (portal_token)"))
+        if "is_new" not in cols:
+            conn.execute(text("ALTER TABLE tut_families ADD COLUMN is_new BOOLEAN DEFAULT FALSE"))

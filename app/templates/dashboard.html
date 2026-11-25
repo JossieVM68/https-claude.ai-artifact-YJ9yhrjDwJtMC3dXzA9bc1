@@ -20,6 +20,15 @@
   <div class="stat"><span class="num">{{ money(owed|sum(attribute=1)) }}</span>Te deben</div>
 </div>
 
+{% if requests_new %}
+<div class="card callout">
+  <h2>🎉 Solicitudes nuevas desde tu página</h2>
+  {% for f in requests_new %}
+    <a class="todo int" href="/familias/{{ f.id }}"><span>📩</span><span><strong>{{ f.parent_name }}</strong> · {{ f.phone }}{% if f.children %} · {{ f.children[0].name }}{% endif %}<br><span class="muted small">Escríbele hoy para agendar la evaluación gratis.</span></span></a>
+  {% endfor %}
+</div>
+{% endif %}
+
 {% if overdue %}
 <div class="card" style="border-color:#f7cfc5">
   <h2>¿Se dieron estas clases?</h2>

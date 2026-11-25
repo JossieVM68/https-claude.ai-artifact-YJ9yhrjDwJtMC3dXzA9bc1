@@ -21,6 +21,7 @@
     <a href="/dinero" class="{{ 'on' if path.startswith('/dinero') }}">Dinero</a>
     <a href="/materiales" class="{{ 'on' if path.startswith('/materiales') }}">Materiales</a>
     <a href="/ajustes" class="{{ 'on' if path.startswith('/ajustes') }}">Ajustes</a>
+    <a href="/?lang=es" target="_blank" rel="noopener">Mi página ↗</a>
   </nav>
   <form method="post" action="/logout" class="logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Salir</button></form>
 </header>
