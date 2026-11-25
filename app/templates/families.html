@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Familias{% endblock %}
+{% block content %}
+<div class="hero">
+  <div><h1>Familias</h1><p class="muted" style="margin:0">Todas las familias interesadas y las que ya toman clases.</p></div>
+  <button class="btn primary" data-toggle="nueva">+ Nueva familia</button>
+</div>
+
+<div class="filters">
+  <a class="btn {{ 'primary' if not estado }}" href="/familias">Todas</a>
+  {% for st in statuses %}<a class="btn {{ 'primary' if estado == st }}" href="/familias?estado={{ st }}">{{ FAMILY_LABELS[st] }}</a>{% endfor %}
+</div>
+
+<div class="card" id="nueva" {% if rows %}hidden{% endif %}>
+  <h2>Registrar familia</h2>
+  <form method="post" action="/familias/nueva">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grid2 tight">
+      <label>Nombre del papá, mamá o tutor<input name="parent_name" required></label>
+      <label>Teléfono<input name="phone" type="tel"></label>
+      <label>Nombre del niño o niña<input name="child_name"></label>
+      <label>Fecha de nacimiento del niño<input name="child_birthdate" type="date"></label>
+      <label>¿Cómo te encontró?<select name="source"><option value="">—</option>{% for x in sources %}<option>{{ x }}</option>{% endfor %}</select></label>
+      <label>Estado<select name="status">{% for st in ['interesada','evaluacion','activa'] %}<option value="{{ st }}">{{ FAMILY_LABELS[st] }}</option>{% endfor %}</select></label>
+    </div>
+    <label>Notas<textarea name="notes" rows="2" placeholder="Qué busca la familia, horarios que le sirven…"></textarea></label>
+    <button class="btn primary">Guardar familia</button>
+  </form>
+</div>
+
+<div class="card scroll">
+  {% if rows %}
+  <table class="t">
+    <tr><th>Familia</th><th>Niños</th><th>Teléfono</th><th>Estado</th><th>Saldo</th></tr>
+    {% for f, b in rows %}
+    <tr>
+      <td><a href="/familias/{{ f.id }}"><strong>{{ f.parent_name }}</strong></a>{% if f.source %}<br><span class="muted small">{{ f.source }}</span>{% endif %}</td>
+      <td>{% for c in f.children %}<a href="/ninos/{{ c.id }}">{{ c.name }}</a> <span class="muted small">({{ m.age(c) }})</span>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td>
+      <td>{{ f.phone or '—' }}</td>
+      <td><span class="pill st-{{ f.status }}">{{ FAMILY_LABELS[f.status] }}</span></td>
+      <td>{% if b > 0 %}<span class="due-text"><strong>Debe {{ money(b) }}</strong></span>{% elif b < 0 %}<span class="muted">A favor {{ money(-b) }}</span>{% else %}<span class="muted">Al día</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">Todavía no hay familias. Cuando alguien te escriba por WhatsApp o Facebook, regístrala aquí.</p>
+  {% endif %}
+</div>
+{% endblock %}

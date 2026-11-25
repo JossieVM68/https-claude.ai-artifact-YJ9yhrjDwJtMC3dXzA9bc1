@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Inscripción{% endblock %}
+{% block content %}
+<div class="actions no-print" style="margin-bottom:12px">
+  <a class="back" href="{{ '/ninos/%d' % c.id if c else '/materiales' }}">← Volver</a>
+  <button class="btn primary" data-print>Imprimir</button>
+</div>
+{% macro line(label, value='') %}<div><strong>{{ label }}:</strong><div class="form-line">{{ value }}</div></div>{% endmacro %}
+<div class="paper">
+  <h1>{{ prefs.business_name }}</h1>
+  <p class="muted">Formulario de inscripción · Tutoría bilingüe para niños de 3 a 6 años</p>
+  <div class="grid2 tight">
+    {{ line('Nombre del niño o niña', c.name if c else '') }}
+    {{ line('Fecha de nacimiento', c.birthdate.strftime('%m/%d/%Y') if c and c.birthdate else '') }}
+    {{ line('Idioma que habla en casa', c.family.language if c else '') }}
+    {{ line('Escuela o programa actual', c.school if c else '') }}
+    {{ line('Nombre del padre, madre o tutor', c.family.parent_name if c else '') }}
+    {{ line('Teléfono', c.family.phone if c else '') }}
+    {{ line('Contacto de emergencia y teléfono', c.emergency if c else '') }}
+    {{ line('Alergias o condiciones de salud', c.allergies if c else '') }}
+    {{ line('Personas autorizadas para recoger al niño', c.pickup if c else '') }}
+    {{ line('Permiso para usar fotos (sí / no)', ('Sí' if c.photos_ok else '') if c else '') }}
+  </div>
+  {{ line('Metas de los padres', c.goals if c else '') }}
+  <h3>Reglas</h3>
+  <ol class="small">
+    <li><strong>Aviso de exención:</strong> este programa de tutoría no es una guardería y no tiene licencia de cuidado infantil. Funciona bajo la exención de la ley de Illinois para tutoría académica (225 ILCS 10/3, inciso d-5).</li>
+    <li>Los niños de 3 y 4 años toman máximo 1 hora de tutoría al día.</li>
+    <li>Los padres traen y recogen al niño puntualmente.</li>
+    <li>El pago es al inicio del mes (paquete) o al empezar la sesión.</li>
+    <li>Si cancelan con menos de 24 horas de aviso, se cobra la sesión.</li>
+    <li>Si el niño está enfermo (fiebre, vómito, gripe fuerte), se queda en casa y la sesión se cambia de día sin costo.</li>
+    <li>Cada mes los padres reciben una nota con el progreso de su hijo.</li>
+  </ol>
+  <p class="small">Precios: ${{ prefs.rate_hour }} por hora individual · ${{ prefs.rate_45 }} por 45 minutos · ${{ prefs.rate_pair_child }} por niño por hora en pareja · paquete de 8 clases ${{ prefs.package_8 }}.</p>
+  <div class="grid2 tight mt">
+    {{ line('Firma del padre, madre o tutor') }}
+    {{ line('Fecha') }}
+  </div>
+</div>
+{% endblock %}

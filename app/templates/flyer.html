@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Volante{% endblock %}
+{% block content %}
+{% set contacto = (prefs.phone or '[tu número]') %}
+<div class="actions no-print" style="margin-bottom:12px">
+  <a class="back" href="/materiales">← Materiales</a>
+  <button class="btn primary" data-print>Imprimir</button>
+  {% if not prefs.phone %}<span class="muted small">Pon tu teléfono en <a href="/ajustes">Ajustes</a> antes de imprimir.</span>{% endif %}
+</div>
+<div class="paper flyer">
+  <div style="font-size:3rem">🍎📚</div>
+  <div class="big">Tutoría Bilingüe para Niños de 3 a 6 Años</div>
+  <div class="sub">Bilingual Tutoring for Kids Ages 3–6</div>
+  <ul>
+    <li>Preparación para el kínder y primer grado / <em>Kindergarten and first-grade readiness</em></li>
+    <li>Letras, números, lectura y vocabulario en español e inglés / <em>Letters, numbers, reading and vocabulary in Spanish and English</em></li>
+    <li>Educadora con licencia de Paraprofessional de Illinois / <em>Illinois-licensed Paraprofessional educator</em></li>
+    <li>Sesiones de 45–60 minutos, individuales o en pareja / <em>45–60 minute sessions, one-on-one or pairs</em></li>
+    <li><strong>Primera evaluación GRATIS / FREE first assessment</strong></li>
+  </ul>
+  <div class="contact">{{ prefs.business_name }} · Josefina · {{ contacto }}{% if prefs.email %} · {{ prefs.email }}{% endif %}</div>
+  <div class="tear">{% for i in range(6) %}<div>Tutoría bilingüe · Josefina<br>{{ contacto }}</div>{% endfor %}</div>
+</div>
+{% endblock %}

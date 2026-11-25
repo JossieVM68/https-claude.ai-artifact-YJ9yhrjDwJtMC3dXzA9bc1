@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}{{ c.name }}{% endblock %}
+{% block content %}
+<a class="back" href="/familias/{{ c.family_id }}">← Familia de {{ c.family.parent_name }}</a>
+<div class="hero">
+  <div>
+    <h1>{{ c.name }}</h1>
+    <p class="muted" style="margin:0">{{ m.age(c) }}{% if c.program %} · {{ PROGRAMS[c.program] }}{% endif %}{% if c.allergies %} · <span class="due-text">⚠ {{ c.allergies }}</span>{% endif %}</p>
+  </div>
+  <div class="actions">
+    <a class="btn primary" href="/clases?nino={{ c.id }}#nueva">+ Programar clase</a>
+    <a class="btn" href="/materiales/inscripcion?nino={{ c.id }}">Formulario de inscripción</a>
+  </div>
+</div>
+{% set a = c.age() %}
+{% if a is not none and a <= 4 %}<div class="flash info">{{ c.name }} tiene {{ a }} años: por la ley de Illinois, máximo 1 hora de tutoría al día. La app no te deja pasarte.</div>{% endif %}
+
+<div class="card" id="progreso">
+  <h2>Progreso</h2>
+  {% if c.assessments %}
+  <div class="scroll">
+  <table class="t">
+    <tr><th>Habilidad</th>{% for ev in c.assessments[:4]|reverse %}<th>{{ ev.done_on.strftime('%d/%m/%y') }}</th>{% endfor %}</tr>
+    {% for key, label in skills %}
+    <tr><td>{{ label }}</td>{% for ev in c.assessments[:4]|reverse %}{% set v = ev.skills.get(key) %}<td>{% if v is not none %}<span class="lvl lvl{{ v }}">{{ ['Aún no','En proceso','Lo logra'][v] }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}</tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% for ev in c.assessments %}{% if ev.notes %}<p class="small"><strong>{{ ev.done_on.strftime('%d/%m/%Y') }}:</strong> {{ ev.notes }}</p>{% endif %}{% endfor %}
+  {% else %}
+  <p class="muted">Haz la primera evaluación gratis de 20 minutos para saber por dónde empezar. Repítela cada 6 semanas y muéstrale el progreso a los padres.</p>
+  {% endif %}
+  <details {% if not c.assessments %}open{% endif %}>
+    <summary>+ Nueva evaluación</summary>
+    <form method="post" action="/ninos/{{ c.id }}/evaluacion">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label style="max-width:220px">Fecha<input type="date" name="done_on" value="{{ today.isoformat() }}"></label>
+      <div class="grid2">
+      {% for key, label in skills %}
+        <div class="skill"><span>{{ label }}</span>
+          <select name="sk_{{ key }}"><option value="">—</option><option value="0">Aún no</option><option value="1">En proceso</option><option value="2">Lo logra</option></select></div>
+      {% endfor %}
+      </div>
+      <label class="mt">Notas<textarea name="notes" rows="2"></textarea></label>
+      <button class="btn primary">Guardar evaluación</button>
+    </form>
+  </details>
+</div>
+
+<div class="card">
+  <h2>Notas de las clases</h2>
+  {% for l in given if l.notes or l.topic %}
+    <p><strong>{{ l.day.strftime('%d/%m/%Y') }}</strong>{% if l.topic %} · {{ l.topic }}{% endif %}<br>{{ l.notes }}</p>
+  {% else %}<p class="muted">Cuando marques una clase como “dada”, escribe lo que trabajaron. Aquí se juntan todas las notas.</p>{% endfor %}
+</div>
+
+<div class="card">
+  <h2>Datos de {{ c.name }}</h2>
+  <form method="post" action="/ninos/{{ c.id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grid2 tight">
+      <label>Nombre<input name="name" value="{{ c.name }}" required></label>
+      <label>Fecha de nacimiento<input type="date" name="birthdate" value="{{ c.birthdate.isoformat() if c.birthdate else '' }}"></label>
+      <label>Programa<select name="program"><option value="">—</option>{% for k, v in PROGRAMS.items() %}<option value="{{ k }}" {{ 'selected' if c.program == k }}>{{ v }}</option>{% endfor %}</select></label>
+      <label>Escuela o programa actual<input name="school" value="{{ c.school }}"></label>
+      <label>Alergias o salud<input name="allergies" value="{{ c.allergies }}"></label>
+      <label>Contacto de emergencia<input name="emergency" value="{{ c.emergency }}"></label>
+      <label>Personas autorizadas para recogerlo<input name="pickup" value="{{ c.pickup }}"></label>
+    </div>
+    <label>Metas de los padres<textarea name="goals" rows="2">{{ c.goals }}</textarea></label>
+    <div class="row" style="margin-bottom:12px">
+      <label class="check"><input type="checkbox" name="photos_ok" {{ 'checked' if c.photos_ok }}> Permiso para fotos</label>
+      <label class="check"><input type="checkbox" name="inactive" {{ 'checked' if not c.active }}> Ya no toma clases</label>
+    </div>
+    <button class="btn primary">Guardar</button>
+  </form>
+  <form method="post" action="/ninos/{{ c.id }}/borrar" data-confirm="¿Borrar a {{ c.name }} y sus evaluaciones?" class="mt">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="link danger">Borrar</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}{{ f.parent_name }}{% endblock %}
+{% block content %}
+<a class="back" href="/familias">← Familias</a>
+<div class="hero">
+  <div>
+    <h1>{{ f.parent_name }}</h1>
+    <p class="muted" style="margin:0">{% if f.phone %}📞 {{ f.phone }} · {% endif %}<span class="pill st-{{ f.status }}">{{ FAMILY_LABELS[f.status] }}</span></p>
+  </div>
+  <form method="post" action="/familias/{{ f.id }}/estado" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <select name="status" data-autosubmit><option value="">Cambiar estado…</option>{% for st in statuses %}<option value="{{ st }}">{{ FAMILY_LABELS[st] }}</option>{% endfor %}</select>
+  </form>
+</div>
+
+<div class="stats4">
+  <div class="stat"><span class="num {{ 'due-text' if balance > 0 }}">{{ money(balance if balance > 0 else 0) }}</span>{% if balance < 0 %}Al día ({{ money(-balance) }} a favor){% else %}Te debe{% endif %}</div>
+  <div class="stat"><span class="num">{{ f.children|length }}</span>Niños</div>
+  <div class="stat"><span class="num">{{ lessons|selectattr('status','equalto','dada')|list|length }}</span>Clases dadas</div>
+  <div class="stat"><span class="num">{{ 'Sí' if f.rules_signed else 'No' }}</span>Firmó reglas y aviso</div>
+</div>
+{% if not f.rules_signed and f.status in ['evaluacion','activa'] %}
+<div class="flash warn">Falta que esta familia firme las reglas con el aviso de exención de licencia. <a href="/materiales/inscripcion{% if f.children %}?nino={{ f.children[0].id }}{% endif %}">Imprimir formulario</a> y anota la fecha abajo.</div>
+{% endif %}
+
+<div class="grid2">
+  <div class="card">
+    <h2>Niños</h2>
+    {% for c in f.children %}
+      <a class="todo" href="/ninos/{{ c.id }}"><span>🧒</span><span><strong>{{ c.name }}</strong> · {{ m.age(c) }}{% if c.program %}<br><span class="muted small">{{ PROGRAMS[c.program] }}</span>{% endif %}{% if not c.active %} <span class="tag">inactivo</span>{% endif %}</span></a>
+    {% endfor %}
+    <details {% if not f.children %}open{% endif %}>
+      <summary>+ Agregar niño</summary>
+      <form method="post" action="/familias/{{ f.id }}/ninos">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="grid2 tight">
+          <label>Nombre<input name="name" required></label>
+          <label>Fecha de nacimiento<input name="birthdate" type="date"></label>
+        </div>
+        <label>Programa<select name="program"><option value="">Según su edad</option>{% for k, v in PROGRAMS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+        <button class="btn primary">Agregar</button>
+      </form>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>Pagos</h2>
+    <form method="post" action="/familias/{{ f.id }}/pagos" class="row wrap">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="grow" style="margin:0">Cantidad ($)<input name="amount" inputmode="decimal" required></label>
+      <label style="margin:0">Fecha<input name="paid_on" type="date" value="{{ today.isoformat() }}"></label>
+      <label style="margin:0">Forma<select name="method"><option>Zelle</option><option>Efectivo</option><option>Cash App</option><option>Otro</option></select></label>
+      <button class="btn primary">Anotar pago</button>
+    </form>
+    <table class="t mt">
+      {% for p in f.payments %}
+      <tr><td>{{ p.paid_on.strftime('%d/%m/%Y') }}</td><td><strong>{{ money(p.amount) }}</strong></td><td class="muted">{{ p.method }}</td>
+        <td><form method="post" action="/pagos/{{ p.id }}/borrar" data-confirm="¿Borrar este pago?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link danger small">Borrar</button></form></td></tr>
+      {% else %}<tr><td class="muted">Sin pagos todavía.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Clases</h2>
+  {% if f.children %}<a class="btn" href="/clases?nino={{ f.children[0].id }}#nueva">+ Programar clase</a>{% endif %}
+  <table class="t mt">
+    {% for l in lessons %}
+    <tr><td><a href="/clases/{{ l.id }}">{{ l.day.strftime('%d/%m/%Y') }} · {{ l.start }}</a></td><td>{{ m.kids(l) }}</td><td>{{ l.minutes }} min</td>
+      <td><span class="pill st-{{ l.status }}">{{ SESSION_LABELS[l.status] }}</span></td>
+      <td>{{ money(l.attendees|selectattr('child_id','in',child_ids)|sum(attribute='charge')) }}</td></tr>
+    {% else %}<tr><td class="muted">Todavía no hay clases.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2>Datos de la familia</h2>
+  <form method="post" action="/familias/{{ f.id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grid2 tight">
+      <label>Nombre del papá, mamá o tutor<input name="parent_name" value="{{ f.parent_name }}" required></label>
+      <label>Teléfono<input name="phone" type="tel" value="{{ f.phone }}"></label>
+      <label>Correo<input name="email" type="email" value="{{ f.email }}"></label>
+      <label>Dirección (si las clases son en su casa)<input name="address" value="{{ f.address }}"></label>
+      <label>Idioma en casa<input name="language" value="{{ f.language }}"></label>
+      <label>¿Cómo te encontró?<select name="source"><option value="">—</option>{% for x in sources %}<option {{ 'selected' if f.source == x }}>{{ x }}</option>{% endfor %}</select></label>
+      <label>Recomendada por<input name="referred_by" value="{{ f.referred_by }}"></label>
+      <label>Estado<select name="status">{% for st in statuses %}<option value="{{ st }}" {{ 'selected' if f.status == st }}>{{ FAMILY_LABELS[st] }}</option>{% endfor %}</select></label>
+      <label>Precio especial por hora ($, opcional)<input name="rate" inputmode="decimal" value="{{ f.rate if f.rate is not none else '' }}"></label>
+      <label>Fecha en que firmó reglas y aviso<input name="rules_signed" type="date" value="{{ f.rules_signed.isoformat() if f.rules_signed else '' }}"></label>
+    </div>
+    <label>Notas<textarea name="notes" rows="3">{{ f.notes }}</textarea></label>
+    <div class="actions"><button class="btn primary">Guardar</button></div>
+  </form>
+  <form method="post" action="/familias/{{ f.id }}/borrar" data-confirm="¿Borrar esta familia con sus niños, pagos y evaluaciones? No se puede deshacer." class="mt">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="link danger">Borrar familia</button>
+  </form>
+</div>
+{% endblock %}

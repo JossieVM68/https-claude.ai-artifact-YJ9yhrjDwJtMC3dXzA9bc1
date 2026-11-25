@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Materiales{% endblock %}
+{% block content %}
+{% set contacto = (prefs.phone or '[tu número]') %}
+<div class="hero">
+  <div><h1>Materiales</h1><p class="muted" style="margin:0">Textos listos para copiar e imprimir. Pon tu teléfono en Ajustes y aparece aquí solo.</p></div>
+  <div class="actions">
+    <a class="btn primary" href="/materiales/volante">Volante para imprimir</a>
+    <a class="btn" href="/materiales/inscripcion">Formulario de inscripción</a>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Mensaje para WhatsApp y Facebook</h2>
+    <textarea id="msg-wa" rows="9" readonly>¡Hola! Estoy empezando a dar tutoría bilingüe (español e inglés) para niños de 3 a 6 años. Ayudo a los niños a prepararse para el kínder: letras, números, lectura y cómo seguir instrucciones. Tengo licencia de Paraprofessional de Illinois y experiencia en educación temprana. La primera evaluación de 20 minutos es gratis. Si conoces a una familia que le interese, ¿me ayudas a compartir esto? ¡Gracias! {{ contacto }}</textarea>
+    <button class="btn mt" data-copy="msg-wa">Copiar</button>
+  </div>
+  <div class="card">
+    <h2>Message in English</h2>
+    <textarea id="msg-en" rows="9" readonly>Hi! I'm now offering bilingual (Spanish and English) tutoring for kids ages 3 to 6. I help children get ready for kindergarten: letters, numbers, early reading and following directions. I hold an Illinois Paraprofessional license and have early childhood experience. The first 20-minute assessment is free. If you know a family who might be interested, please share! Thank you! {{ contacto }}</textarea>
+    <button class="btn mt" data-copy="msg-en">Copy</button>
+  </div>
+  <div class="card">
+    <h2>Respuesta cuando alguien pregunta</h2>
+    <textarea id="msg-resp" rows="9" readonly>¡Gracias por escribirme! Doy clases de 45 o 60 minutos, individuales o en pareja, para niños de 3 a 6 años, en español, inglés o los dos. Precio: ${{ prefs.rate_hour }} la hora individual, ${{ prefs.rate_pair_child }} por niño en pareja, o el paquete de 8 clases por ${{ prefs.package_8 }}. La primera evaluación de 20 minutos es gratis: así veo qué sabe su niño y le digo cómo lo puedo ayudar. ¿Qué días y horas le sirven? Tengo lunes a jueves de 4 a 7 p.m. y sábados en la mañana.</textarea>
+    <button class="btn mt" data-copy="msg-resp">Copiar</button>
+  </div>
+  <div class="card">
+    <h2>Recordatorio de pago</h2>
+    <textarea id="msg-pago" rows="9" readonly>¡Hola! Le mando un recordatorio amable: el pago de este mes de las clases es de $____. Puede pagarlo por Zelle o en efectivo en la próxima clase. ¡Muchas gracias! Su niño va avanzando muy bien.</textarea>
+    <button class="btn mt" data-copy="msg-pago">Copiar</button>
+  </div>
+  <div class="card">
+    <h2>Pedir una recomendación</h2>
+    <textarea id="msg-rec" rows="7" readonly>¡Hola! Me da mucho gusto trabajar con su niño. ¿Me haría el favor de escribir 2 o 3 frases sobre cómo le ha ido en las clases? Me ayuda mucho para que otras familias me conozcan. Y si conoce a otra familia que le interese, por cada familia que me recomiende le regalo una clase. ¡Gracias!</textarea>
+    <button class="btn mt" data-copy="msg-rec">Copiar</button>
+  </div>
+  <div class="card">
+    <h2>Reglas para los padres</h2>
+    <div class="copybox" id="reglas">1. Aviso de exención: este programa de tutoría no es una guardería y no tiene licencia de cuidado infantil. Funciona bajo la exención de la ley de Illinois para tutoría académica (225 ILCS 10/3, inciso d-5).
+2. Los niños de 3 y 4 años toman máximo 1 hora de tutoría al día.
+3. Los padres traen y recogen al niño puntualmente.
+4. El pago es al inicio del mes (paquete) o al empezar la sesión.
+5. Si cancelan con menos de 24 horas de aviso, se cobra la sesión.
+6. Si el niño está enfermo (fiebre, vómito, gripe fuerte), se queda en casa y la sesión se cambia de día sin costo.
+7. Cada mes los padres reciben una nota con el progreso de su hijo.</div>
+    <button class="btn mt" data-copy="reglas">Copiar</button>
+  </div>
+</div>
+{% endblock %}

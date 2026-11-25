@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Dinero{% endblock %}
+{% block content %}
+{% set meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'] %}
+<div class="hero">
+  <div><h1>Dinero · {{ meses[m0.month - 1] }} {{ m0.year }}</h1><p class="muted" style="margin:0">Lo que cobraste, lo que te deben y cuánto guardar para impuestos.</p></div>
+  <div class="actions">
+    <a class="btn" href="/dinero?mes={{ prev.strftime('%Y-%m') }}">← Mes anterior</a>
+    <a class="btn" href="/dinero?mes={{ next.strftime('%Y-%m') }}">Mes siguiente →</a>
+  </div>
+</div>
+
+<div class="stats4">
+  <div class="stat"><span class="num">{{ money(received) }}</span>Cobrado (pagos recibidos)</div>
+  <div class="stat"><span class="num">{{ money(tax_amt) }}</span>Guardar para impuestos ({{ prefs.tax_pct }}%)</div>
+  <div class="stat"><span class="num">{{ money(earned) }}</span>Ganado por clases dadas</div>
+  <div class="stat"><span class="num">{{ '%.1f'|format(hours) }} h</span>Horas dadas{% if hours %} · {{ money(per_hour) }}/h{% endif %}</div>
+</div>
+<div class="flash info">En {{ m0.year }} llevas {{ money(year_received) }} cobrados. Ten guardados unos {{ money(year_tax) }} para impuestos. Para declarar gratis, busca un centro VITA del IRS en febrero.</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Saldos por familia</h2>
+    {% for f, b in balances %}
+      <a class="todo {{ 'dl' if b > 0 }}" href="/familias/{{ f.id }}"><span>{{ '💵' if b > 0 else '✓' }}</span><span><strong>{{ f.parent_name }}</strong>: {% if b > 0 %}te debe {{ money(b) }}{% else %}tiene {{ money(-b) }} a favor (pagó por adelantado){% endif %}</span></a>
+    {% else %}<p class="muted">Todas las familias están al día.</p>{% endfor %}
+  </div>
+  <div class="card">
+    <h2>Anotar un pago</h2>
+    {% if fams %}
+    <form method="post" id="payform" action="/familias/{{ fams[0].id }}/pagos">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="/dinero">
+      <label>Familia<select id="payfam">{% for f in fams %}<option value="/familias/{{ f.id }}/pagos">{{ f.parent_name }}</option>{% endfor %}</select></label>
+      <div class="grid2 tight">
+        <label>Cantidad ($)<input name="amount" inputmode="decimal" required></label>
+        <label>Fecha<input name="paid_on" type="date" value="{{ today.isoformat() }}"></label>
+      </div>
+      <label>Forma<select name="method"><option>Zelle</option><option>Efectivo</option><option>Cash App</option><option>Otro</option></select></label>
+      <button class="btn primary">Anotar pago</button>
+    </form>
+    {% else %}<p class="muted">Registra una familia primero.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card scroll">
+  <h2>Pagos de {{ meses[m0.month - 1] }}</h2>
+  <table class="t">
+    <tr><th>Fecha</th><th>Familia</th><th>Cantidad</th><th>Forma</th><th>Impuestos</th></tr>
+    {% for p in pays %}
+    <tr><td>{{ p.paid_on.strftime('%d/%m/%Y') }}</td><td><a href="/familias/{{ p.family_id }}">{{ p.family.parent_name }}</a></td><td><strong>{{ money(p.amount) }}</strong></td><td>{{ p.method }}</td><td class="muted">{{ money(p.amount|float * prefs.tax_pct / 100) }}</td></tr>
+    {% else %}<tr><td class="muted" colspan="5">Sin pagos este mes.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

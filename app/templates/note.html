@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Nota para los padres{% endblock %}
+{% block content %}
+<a class="back" href="/clases/{{ l.id }}">← Clase</a>
+<div class="card">
+  <h2>Nota para los padres</h2>
+  <p class="muted small">Cópiala y mándala por WhatsApp después de la clase.</p>
+  <textarea id="nota" rows="10" readonly>¡Hola! Así nos fue hoy, {{ l.day.strftime('%d/%m') }}, en la clase de {{ m.kids(l) }} 🍎
+{% if l.topic %}
+Tema: {{ l.topic }}{% endif %}
+{% if l.notes %}
+{{ l.notes }}{% else %}
+[Escribe en la clase lo que trabajaron y cómo le fue]{% endif %}
+
+¡Gracias por su confianza! Nos vemos en la próxima clase.
+— Josefina</textarea>
+  <div class="actions mt"><button class="btn primary" data-copy="nota">Copiar</button><a class="btn" href="/clases/{{ l.id }}">Editar notas de la clase</a></div>
+</div>
+{% endblock %}

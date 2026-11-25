@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Clase{% endblock %}
+{% block content %}
+<a class="back" href="/clases?semana={{ l.day.isoformat() }}">← Semana</a>
+<div class="hero">
+  <div>
+    <h1>{{ m.kids(l) }}</h1>
+    <p class="muted" style="margin:0">{{ l.day.strftime('%d/%m/%Y') }} · {{ l.start }} · {{ l.minutes }} min · {{ PLACES[l.place] }} · <span class="pill st-{{ l.status }}">{{ SESSION_LABELS[l.status] }}</span></p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/clases/{{ l.id }}/nota">Nota para los padres</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="post" action="/clases/{{ l.id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grid2 tight">
+      <label>¿Cómo fue?<select name="status">{% for st in statuses %}<option value="{{ st }}" {{ 'selected' if l.status == st }}>{{ SESSION_LABELS[st] }}</option>{% endfor %}</select></label>
+      <label>Tema<input name="topic" value="{{ l.topic }}"></label>
+    </div>
+    <label>Lo que trabajamos y cómo le fue (se usa en la nota para los padres)<textarea name="notes" rows="4" placeholder="Ej.: Reconoció las letras A, B y C. Le cuesta la E. Actividad para casa: buscar 3 cosas que empiecen con A.">{{ l.notes }}</textarea></label>
+    <details>
+      <summary>Cambiar día, hora, niños o precio</summary>
+      {% set a1 = l.attendees[0] if l.attendees else none %}{% set a2 = l.attendees[1] if l.attendees|length > 1 else none %}
+      <div class="grid2 tight">
+        <label>Niño<select name="child1">{% for k in kids %}<option value="{{ k.id }}" {{ 'selected' if a1 and a1.child_id == k.id }}>{{ k.name }}</option>{% endfor %}{% if a1 and a1.child_id not in kids|map(attribute='id')|list %}<option value="{{ a1.child_id }}" selected>{{ a1.child.name }}</option>{% endif %}</select></label>
+        <label>Segundo niño<select name="child2"><option value="">— Ninguno —</option>{% for k in kids %}<option value="{{ k.id }}" {{ 'selected' if a2 and a2.child_id == k.id }}>{{ k.name }}</option>{% endfor %}</select></label>
+        <label>Día<input type="date" name="day" value="{{ l.day.isoformat() }}"></label>
+        <label>Hora<input type="time" name="start" value="{{ l.start }}" step="900"></label>
+        <label>Duración (min)<input name="minutes" inputmode="numeric" value="{{ l.minutes }}"></label>
+        <label>Lugar<select name="place">{% for k, v in PLACES.items() %}<option value="{{ k }}" {{ 'selected' if l.place == k }}>{{ v }}</option>{% endfor %}</select></label>
+        <label>Precio por niño ($, vacío = mantener)<input name="charge" inputmode="decimal" placeholder="{{ money(a1.charge) if a1 else '' }}"></label>
+      </div>
+    </details>
+    <input type="hidden" name="keep_charge" value="1">
+    <div class="actions mt"><button class="btn primary">Guardar</button></div>
+  </form>
+  <p class="small muted mt">Cobro: {% for a in l.attendees %}{{ a.child.name }} {{ money(a.charge) }}{% if not loop.last %} · {% endif %}{% endfor %}. Solo se suma al saldo cuando la clase está “dada” o “cancelada tarde”.</p>
+  <form method="post" action="/clases/{{ l.id }}/borrar" data-confirm="¿Borrar esta clase?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link danger">Borrar clase</button></form>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<div class="hero">
+  <div>
+    <h1>¡Hola, Josefina! 🍎</h1>
+    <p class="muted" style="margin:0">{{ prefs.business_name }} · hoy es {{ today.strftime('%d/%m/%Y') }}</p>
+  </div>
+  <div class="actions">
+    <a class="btn primary" href="/clases#nueva">+ Nueva clase</a>
+    <a class="btn" href="/familias#nueva">+ Nueva familia</a>
+  </div>
+</div>
+
+<div class="stats4">
+  <div class="stat"><span class="num">{{ active|length }}<small> / {{ prefs.goal_families }}</small></span>Familias activas (meta)</div>
+  <div class="stat"><span class="num">{{ money(paid_month) }}</span>Cobrado este mes</div>
+  <div class="stat"><span class="num">{{ money(tax) }}</span>Guardar para impuestos ({{ prefs.tax_pct }}%)</div>
+  <div class="stat"><span class="num">{{ money(owed|sum(attribute=1)) }}</span>Te deben</div>
+</div>
+
+{% if overdue %}
+<div class="card" style="border-color:#f7cfc5">
+  <h2>¿Se dieron estas clases?</h2>
+  <p class="muted small">Márcalas para que el saldo de cada familia esté al día.</p>
+  <div class="grid3">{% for l in overdue %}<div><div class="small muted">{{ l.day|dia }}</div>{{ m.lesson_card(l, csrf, '/') }}</div>{% endfor %}</div>
+</div>
+{% endif %}
+
+<div class="grid2">
+  <div class="card">
+    <h2>Próximas clases (7 días)</h2>
+    {% for l in upcoming %}
+      <a class="todo int" href="/clases/{{ l.id }}"><span>📅</span><span><strong>{{ l.day|dia }} · {{ l.start }}</strong> · {{ l.minutes }} min<br>{{ m.kids(l) }} <span class="muted small">· {{ PLACES[l.place] }}</span></span></a>
+    {% else %}
+      <p class="muted">No tienes clases programadas. <a href="/clases#nueva">Agrega una</a>.</p>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h2>Pendientes</h2>
+    {% for f, b in owed %}
+      <a class="todo dl" href="/familias/{{ f.id }}"><span>💵</span><span>{{ f.parent_name }} te debe <strong>{{ money(b) }}</strong></span></a>
+    {% endfor %}
+    {% for c, last in due_eval %}
+      <a class="todo fu" href="/ninos/{{ c.id }}#progreso"><span>📝</span><span>Evaluar a <strong>{{ c.name }}</strong> {% if last %}(última: {{ last.strftime('%d/%m') }}){% else %}(nunca evaluado){% endif %}</span></a>
+    {% endfor %}
+    {% for f in followups %}
+      <a class="todo" href="/familias/{{ f.id }}"><span>📞</span><span>Dar seguimiento a <strong>{{ f.parent_name }}</strong> ({{ FAMILY_LABELS[f.status] }})</span></a>
+    {% endfor %}
+    {% if not owed and not due_eval and not followups %}<p class="muted">¡Todo al día! 🎉</p>{% endif %}
+  </div>
+</div>
+
+<div class="card" id="plan">
+  <div class="row" style="justify-content:space-between">
+    <h2 style="margin:0">Plan de arranque de 30 días</h2>
+    <span class="muted small">{{ n_done }} de {{ n_items }} listos</span>
+  </div>
+  <div class="bar mt"><i style="width:{{ (100 * n_done / n_items)|round|int }}%"></i></div>
+  <div class="grid2 mt">
+  {% for title, items in plan %}
+    <div>
+      <h3>{{ title }}</h3>
+      {% for key, text in items %}
+      <form method="post" action="/plan/{{ key }}" class="check-item {{ 'done' if checklist.get(key) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button title="Marcar">{{ '✓' if checklist.get(key) else '' }}</button><span>{{ text }}</span>
+      </form>
+      {% endfor %}
+    </div>
+  {% endfor %}
+  </div>
+</div>
+{% endblock %}

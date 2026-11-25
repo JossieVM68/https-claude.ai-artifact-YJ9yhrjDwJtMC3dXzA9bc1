@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Clases{% endblock %}
+{% block content %}
+<div class="hero">
+  <div><h1>Clases</h1><p class="muted" style="margin:0">Semana del {{ ws.strftime('%d/%m') }} · {{ '%.1f'|format(hours) }} horas · {{ money(week_total) }}</p></div>
+  <div class="actions">
+    <a class="btn" href="/clases?semana={{ prev.isoformat() }}">← Anterior</a>
+    <a class="btn" href="/clases">Hoy</a>
+    <a class="btn" href="/clases?semana={{ next.isoformat() }}">Siguiente →</a>
+  </div>
+</div>
+
+<div class="week">
+  {% for day, ls in days %}
+  <div class="day {{ 'today' if day == today }}">
+    <h3><span>{{ ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][day.weekday()] }} {{ day.day }}</span><span class="count">{{ ls|length }}</span></h3>
+    {% for l in ls %}{{ m.lesson_card(l, csrf, '/clases?semana=' ~ ws.isoformat()) }}{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card mt" id="nueva">
+  <h2>Programar clase</h2>
+  {% if not kids %}
+    <p class="muted">Primero <a href="/familias#nueva">registra una familia</a> con su niño.</p>
+  {% else %}
+  <form method="post" action="/clases/nueva">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grid2 tight">
+      <label>Niño<select name="child1" required>{% for k in kids %}<option value="{{ k.id }}" {{ 'selected' if k.id == pre_child }}>{{ k.name }} ({{ m.age(k)|striptags }}) · {{ k.family.parent_name }}</option>{% endfor %}</select></label>
+      <label>Segundo niño (si es en pareja)<select name="child2"><option value="">— Ninguno —</option>{% for k in kids %}<option value="{{ k.id }}">{{ k.name }} ({{ m.age(k)|striptags }})</option>{% endfor %}</select></label>
+      <label>Día<input type="date" name="day" value="{{ (today if today >= ws else ws).isoformat() }}" required></label>
+      <label>Hora<input type="time" name="start" value="16:00" step="900" required></label>
+      <label>Duración<select name="minutes"><option value="45">45 min</option><option value="60" selected>60 min</option><option value="30">30 min</option><option value="20">20 min (evaluación)</option></select></label>
+      <label>Lugar<select name="place">{% for k, v in PLACES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      <label>Tema (opcional)<input name="topic" placeholder="Ej.: letras A–E, contar hasta 10"></label>
+      <label>Repetir cada semana<select name="repeat"><option value="1">Solo esta vez</option><option value="4">4 semanas</option><option value="8">8 semanas</option><option value="12">12 semanas</option></select></label>
+      <label>Precio por niño ($, vacío = automático)<input name="charge" inputmode="decimal" placeholder="Automático"></label>
+    </div>
+    <p class="small muted">La app revisa sola las reglas: niños de 3–4 años máximo 1 hora al día, máximo 2 niños por clase, que no se te junten dos clases, y que no des clases en tu casa sin la licencia de Chicago. Para una evaluación gratis, escribe 0 en el precio.</p>
+    <button class="btn primary">Guardar clase</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

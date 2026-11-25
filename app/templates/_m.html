@@ -1,0 +1,20 @@
+{% macro kids(l) %}{% for a in l.attendees %}{{ a.child.name }}{% if not loop.last %} y {% endif %}{% endfor %}{% endmacro %}
+
+{% macro lesson_card(l, csrf, back) %}
+<div class="lesson {{ l.status }}">
+  <a href="/clases/{{ l.id }}" style="text-decoration:none;color:inherit">
+    <strong>{{ l.start }}</strong> · {{ l.minutes }} min<br>
+    {{ kids(l) }}<br>
+    <span class="muted small">{{ PLACES[l.place] }}</span>
+  </a>
+  {% if l.status == 'programada' and l.day <= today %}
+  <form method="post" action="/clases/{{ l.id }}/estado" class="row mt" style="margin-top:6px">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}">
+    <button class="btn" name="status" value="dada" style="padding:4px 10px">✓ Se dio</button>
+    <button class="link small" name="status" value="cancelada">Cancelada</button>
+  </form>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro age(c) %}{% set a = c.age() %}{% if a is not none %}{{ a }} años{% else %}<span class="muted">edad ?</span>{% endif %}{% endmacro %}

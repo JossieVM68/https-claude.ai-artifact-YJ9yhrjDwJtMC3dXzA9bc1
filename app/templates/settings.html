@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Ajustes{% endblock %}
+{% block content %}
+<h1>Ajustes</h1>
+<div class="grid2 mt">
+  <div class="card">
+    <h2>Mi negocio y precios</h2>
+    <form method="post" action="/ajustes">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Nombre del negocio<input name="business_name" value="{{ prefs.business_name }}"></label>
+      <div class="grid2 tight">
+        <label>Teléfono para volantes<input name="phone" type="tel" value="{{ prefs.phone }}"></label>
+        <label>Correo del negocio (opcional)<input name="email" type="email" value="{{ prefs.email }}"></label>
+        <label>Precio por hora, individual ($)<input name="rate_hour" inputmode="decimal" value="{{ prefs.rate_hour }}"></label>
+        <label>Precio por 45 minutos ($)<input name="rate_45" inputmode="decimal" value="{{ prefs.rate_45 }}"></label>
+        <label>Precio por niño, en pareja, por hora ($)<input name="rate_pair_child" inputmode="decimal" value="{{ prefs.rate_pair_child }}"></label>
+        <label>Paquete de 8 clases ($)<input name="package_8" inputmode="decimal" value="{{ prefs.package_8 }}"></label>
+        <label>Guardar para impuestos (%)<input name="tax_pct" inputmode="numeric" value="{{ prefs.tax_pct }}"></label>
+        <label>Meta de familias activas<input name="goal_families" inputmode="numeric" value="{{ prefs.goal_families }}"></label>
+        <label>Mis propios niños menores de 12 en casa<input name="own_kids_under12" inputmode="numeric" value="{{ prefs.own_kids_under12 }}"></label>
+      </div>
+      <label class="check" style="margin-bottom:14px"><input type="checkbox" name="home_license" {{ 'checked' if prefs.home_license }}> Ya tengo la licencia Home Occupation de Chicago (permite clases en mi casa)</label>
+      <button class="btn primary">Guardar</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Contraseña</h2>
+    <p class="muted small">Es la misma contraseña de Mi Búsqueda: si la cambias aquí, cambia en las dos apps.</p>
+    <form method="post" action="/ajustes/password">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Contraseña actual<input type="password" name="current" autocomplete="current-password" required></label>
+      <label>Nueva contraseña (mínimo 10)<input type="password" name="password" minlength="10" autocomplete="new-password" required></label>
+      <label>Repite la nueva<input type="password" name="password2" minlength="10" autocomplete="new-password" required></label>
+      <button class="btn">Cambiar contraseña</button>
+    </form>
+    <h3 class="mt">Las reglas que la app revisa sola</h3>
+    <ul class="small">
+      <li>Niños de 3 y 4 años: máximo 1 hora de tutoría al día (Illinois).</li>
+      <li>Solo niños de 3 años o más.</li>
+      <li>Máximo 2 niños por clase, y nunca dos clases a la misma hora.</li>
+      <li>Clases en tu casa: solo con la licencia de Chicago, máximo 2 niños a la vez y 10 por día.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
