@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "_m.html" import icon %}
 {% block title %}Ajustes{% endblock %}
 {% block content %}
-<h1>Ajustes</h1>
-<div class="grid2 mt">
+<section class="hero"><div><span class="eyebrow">{{ icon('settings', 14) }} Ajustes</span><h1>Tu negocio</h1><p class="muted">Precios, contacto y metas. Se usan en tu página, los volantes y los mensajes.</p></div></section>
+<div class="grid2">
   <div class="card">
-    <h2>Mi negocio y precios</h2>
+    <h2>{{ icon('wallet') }} Mi negocio y precios</h2>
     <form method="post" action="/ajustes">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <label>Nombre del negocio<input name="business_name" value="{{ prefs.business_name }}"></label>
@@ -19,12 +20,12 @@
         <label>Meta de familias activas<input name="goal_families" inputmode="numeric" value="{{ prefs.goal_families }}"></label>
         <label>Mis propios niños menores de 12 en casa<input name="own_kids_under12" inputmode="numeric" value="{{ prefs.own_kids_under12 }}"></label>
       </div>
-      <label class="check" style="margin-bottom:14px"><input type="checkbox" name="home_license" {{ 'checked' if prefs.home_license }}> Ya tengo la licencia Home Occupation de Chicago (permite clases en mi casa)</label>
-      <button class="btn primary">Guardar</button>
+      <label class="check" style="margin-bottom:14px;align-items:flex-start"><input type="checkbox" name="home_license" {{ 'checked' if prefs.home_license }}> Ya tengo la licencia Home Occupation de Chicago (permite clases en mi casa)</label>
+      <button class="btn primary">{{ icon('check', 18) }} Guardar</button>
     </form>
   </div>
   <div class="card">
-    <h2>Contraseña</h2>
+    <h2>{{ icon('lock') }} Contraseña</h2>
     <p class="muted small">Es la misma contraseña de Mi Búsqueda: si la cambias aquí, cambia en las dos apps.</p>
     <form method="post" action="/ajustes/password">
       <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -33,8 +34,10 @@
       <label>Repite la nueva<input type="password" name="password2" minlength="10" autocomplete="new-password" required></label>
       <button class="btn">Cambiar contraseña</button>
     </form>
-    <h3 class="mt">Las reglas que la app revisa sola</h3>
-    <ul class="small">
+    </div>
+  <div class="card">
+    <h2>{{ icon('shield') }} Las reglas que la app revisa sola</h2>
+    <ul class="small" style="padding-left:18px;line-height:1.7">
       <li>Niños de 3 y 4 años: máximo 1 hora de tutoría al día (Illinois).</li>
       <li>Solo niños de 3 años o más.</li>
       <li>Máximo 2 niños por clase, y nunca dos clases a la misma hora.</li>

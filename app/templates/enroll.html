@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% from "_m.html" import icon %}
 {% block title %}Inscripción{% endblock %}
 {% block content %}
 <div class="actions no-print" style="margin-bottom:12px">
-  <a class="back" href="{{ '/ninos/%d' % c.id if c else '/materiales' }}">← Volver</a>
-  <button class="btn primary" data-print>Imprimir</button>
+  <a class="back" style="margin:0" href="{{ '/ninos/%d' % c.id if c else '/materiales' }}">{{ icon('arrow-left', 16) }} Volver</a>
+  <button class="btn primary" data-print>{{ icon('printer', 18) }} Imprimir</button>
 </div>
 {% macro line(label, value='') %}<div><strong>{{ label }}:</strong><div class="form-line">{{ value }}</div></div>{% endmacro %}
 <div class="paper">
-  <h1>{{ prefs.business_name }}</h1>
+  <div class="row" style="gap:14px;margin-bottom:6px"><img src="/static/icon.svg" alt="" width="48" height="48" style="border-radius:12px"><h1 style="margin:0">{{ prefs.business_name }}</h1></div>
   <p class="muted">Formulario de inscripción · Tutoría bilingüe para niños de 3 a 6 años</p>
   <div class="grid2 tight">
     {{ line('Nombre del niño o niña', c.name if c else '') }}

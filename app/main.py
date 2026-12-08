@@ -81,6 +81,11 @@ app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 templates = Jinja2Templates(directory=BASE / "templates")
 DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
 templates.env.filters["dia"] = lambda d: f"{DIAS[d.weekday()]} {d:%d/%m}"
+_DIAS_L = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+_MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+          "septiembre", "octubre", "noviembre", "diciembre"]
+templates.env.filters["fecha_larga"] = lambda d: f"{_DIAS_L[d.weekday()]} {d.day} de {_MESES[d.month - 1]}" if d else ""
+templates.env.filters["fecha_corta"] = lambda d: f"{d.day} {_MESES[d.month - 1][:3]}" if d else ""
 
 
 @app.middleware("http")

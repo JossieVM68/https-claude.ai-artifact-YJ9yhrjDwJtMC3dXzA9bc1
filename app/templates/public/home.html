@@ -1,52 +1,65 @@
 {% extends "public/base.html" %}
+{% from "_m.html" import icon %}
 {% block content %}
+{% set es = lang == 'es' %}
 <section class="pub-hero">
-  <div style="font-size:3rem">🍎📚✏️</div>
-  <h1>{{ t.title }}</h1>
-  <p class="lead">{{ t.tagline }}</p>
-  <div class="actions" style="justify-content:center">
-    <a class="btn primary big" href="#pedir">{{ t.cta }}</a>
-    {% if wa %}<a class="btn wa big" href="{{ wa }}" target="_blank" rel="noopener">{{ t.cta_wa }}</a>{% endif %}
+  <div>
+    <span class="eyebrow">{{ icon('sparkles', 14) }} {{ 'Evaluación gratis de 20 min' if es else 'Free 20-min assessment' }}</span>
+    <h1>{{ t.title }}</h1>
+    <p class="lead">{{ t.tagline }}</p>
+    <div class="actions">
+      <a class="btn primary big" href="#pedir">{{ icon('calendar', 20) }} {{ t.cta }}</a>
+      {% if wa %}<a class="btn wa big" href="{{ wa }}" target="_blank" rel="noopener">{{ icon('chat', 20) }} {{ t.cta_wa }}</a>{% endif %}
+    </div>
+    <div class="badges" style="margin-top:18px">
+      <span class="badge-lg">{{ icon('globe', 15) }} {{ 'Español e inglés' if es else 'Spanish & English' }}</span>
+      <span class="badge-lg">{{ icon('shield', 15) }} {{ 'Paraprofesional con licencia de Illinois' if es else 'Illinois-licensed paraprofessional' }}</span>
+      <span class="badge-lg">{{ icon('pin', 15) }} {{ t.area }}</span>
+    </div>
   </div>
-  <p class="muted small mt">📍 {{ t.area }}</p>
+  <img class="art" src="/static/portada.svg" alt="{{ 'Ilustración: una maestra lee un libro con dos niños' if es else 'Illustration: a teacher reading a book with two kids' }}" width="640" height="480">
 </section>
 
-<div class="card narrow">
-  <h2>{{ t.about_h }} 👋</h2>
-  <ul>{% for x in t.about %}<li>{{ x }}</li>{% endfor %}</ul>
-</div>
+<section class="card narrow about">
+  <span class="face" aria-hidden="true">J</span>
+  <div>
+    <h2>{{ t.about_h }}</h2>
+    <ul class="pros" style="margin:0;padding-left:18px;line-height:1.7">{% for x in t.about %}<li>{{ x }}</li>{% endfor %}</ul>
+  </div>
+</section>
 
-<h2 class="section-h">{{ t.programs_h }}</h2>
+<h2 class="section-h" id="programas">{{ t.programs_h }}</h2>
+<p class="section-sub">{{ 'Clases cortas y divertidas, adaptadas a la edad de tu hijo.' if es else 'Short, fun lessons tailored to your child’s age.' }}</p>
 <div class="grid3">
   {% for name, ages, desc in t.programs %}
-  <div class="card prog"><h3>{{ name }}</h3><span class="tag">{{ ages }}</span><p style="margin:0">{{ desc }}</p></div>
+  <div class="card prog"><span class="prog-ic">{{ icon(['apple','book','pencil'][loop.index0 % 3], 24) }}</span><h3>{{ name }}</h3><span class="tag">{{ ages }}</span><p style="margin:0;color:var(--ink-2)">{{ desc }}</p></div>
   {% endfor %}
 </div>
 
 <h2 class="section-h">{{ t.how_h }}</h2>
-<div class="grid3">
+<div class="grid3" style="margin-top:18px">
   {% for h, p in t.how %}
   <div class="card step"><span class="n">{{ loop.index }}</span><div><strong>{{ h }}</strong><p class="muted" style="margin:4px 0 0">{{ p }}</p></div></div>
   {% endfor %}
 </div>
 
-<div class="grid2 mt">
-  <div class="card">
-    <h2>{{ t.prices_h }}</h2>
-    <div class="price"><span>{{ t.p_eval }}</span><strong>{{ t.free }}</strong></div>
+<div class="grid2" style="margin-top:34px">
+  <section class="card" id="precios">
+    <h2>{{ icon('wallet') }} {{ t.prices_h }}</h2>
+    <div class="price free"><span>{{ t.p_eval }}</span><strong>{{ t.free }}</strong></div>
     <div class="price"><span>{{ t.p_hour }}</span><strong>${{ prefs.rate_hour }}</strong></div>
     <div class="price"><span>{{ t.p_45 }}</span><strong>${{ prefs.rate_45 }}</strong></div>
     <div class="price"><span>{{ t.p_pair }}</span><strong>${{ prefs.rate_pair_child }}</strong></div>
     <div class="price"><span>{{ t.p_pack }}</span><strong>${{ prefs.package_8 }}</strong></div>
-    <p class="muted small mt">{{ t.schedule }}</p>
-  </div>
-  <div class="card faq">
-    <h2>{{ t.faq_h }}</h2>
+    <p class="muted small mt" style="display:flex;gap:6px">{{ icon('clock', 16) }} <span>{{ t.schedule }}</span></p>
+  </section>
+  <section class="card faq" id="preguntas">
+    <h2>{{ icon('info') }} {{ t.faq_h }}</h2>
     {% for q, a in t.faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}
-  </div>
+  </section>
 </div>
 
-<div class="card narrow" id="pedir">
+<section class="card narrow form-card" id="pedir" style="margin-top:34px">
   <h2>{{ t.form_h }}</h2>
   <p class="muted">{{ t.form_intro }}</p>
   <form method="post" action="/solicitud">
@@ -63,9 +76,15 @@
       <label>{{ t.f_when }}<input name="when" value="{{ form.when or '' }}" placeholder="{{ t.f_when_ph }}"></label>
     </div>
     <label>{{ t.f_msg }}<textarea name="message" rows="3" placeholder="{{ t.f_msg_ph }}">{{ form.message or '' }}</textarea></label>
-    <label class="check" style="margin-bottom:14px;font-weight:600"><input type="checkbox" name="consent" required> {{ t.f_consent }}</label>
-    <button class="btn primary big full">{{ t.f_send }}</button>
+    <label class="check" style="margin-bottom:14px;font-weight:600;align-items:flex-start"><input type="checkbox" name="consent" required> {{ t.f_consent }}</label>
+    <button class="btn primary big full">{{ icon('send', 18) }} {{ t.f_send }}</button>
     <p class="muted small center">{{ t.f_note }}</p>
   </form>
+</section>
+{% endblock %}
+{% block sticky %}
+<div class="sticky-cta">
+  <a class="btn primary" href="#pedir">{{ icon('calendar', 18) }} {{ t.cta }}</a>
+  {% if wa %}<a class="btn wa" href="{{ wa }}" target="_blank" rel="noopener" aria-label="WhatsApp">{{ icon('chat', 18) }}</a>{% endif %}
 </div>
 {% endblock %}

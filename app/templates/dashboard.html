@@ -1,84 +1,99 @@
 {% extends "base.html" %}
 {% import "_m.html" as m with context %}
+{% from "_m.html" import icon, empty %}
 {% block title %}Inicio{% endblock %}
 {% block content %}
-<div class="hero">
+{% set today_lessons = upcoming|selectattr('day', 'equalto', today)|list %}
+{% set owed_total = owed|sum(attribute=1) %}
+<section class="hero greet">
   <div>
-    <h1>¡Hola, Josefina! 🍎</h1>
-    <p class="muted" style="margin:0">{{ prefs.business_name }} · hoy es {{ today.strftime('%d/%m/%Y') }}</p>
+    <span class="date">{{ icon('calendar', 16) }} {{ (today|fecha_larga)|capitalize }}</span>
+    <h1>¡Hola, Josefina!</h1>
+    <p class="muted">{% if today_lessons %}Hoy tienes {{ today_lessons|length }} clase{{ 's' if today_lessons|length != 1 }}. ¡A disfrutarlas!{% else %}Hoy no tienes clases programadas.{% endif %}</p>
   </div>
   <div class="actions">
-    <a class="btn primary" href="/clases#nueva">+ Nueva clase</a>
-    <a class="btn" href="/familias#nueva">+ Nueva familia</a>
+    <a class="btn primary" href="/clases#nueva">{{ icon('plus', 18) }} Nueva clase</a>
+    <a class="btn" href="/familias#nueva">{{ icon('users', 18) }} Nueva familia</a>
   </div>
-</div>
+</section>
 
-<div class="stats4">
-  <div class="stat"><span class="num">{{ active|length }}<small> / {{ prefs.goal_families }}</small></span>Familias activas (meta)</div>
-  <div class="stat"><span class="num">{{ money(paid_month) }}</span>Cobrado este mes</div>
-  <div class="stat"><span class="num">{{ money(tax) }}</span>Guardar para impuestos ({{ prefs.tax_pct }}%)</div>
-  <div class="stat"><span class="num">{{ money(owed|sum(attribute=1)) }}</span>Te deben</div>
-</div>
-
-{% if requests_new %}
-<div class="card callout">
-  <h2>🎉 Solicitudes nuevas desde tu página</h2>
-  {% for f in requests_new %}
-    <a class="todo int" href="/familias/{{ f.id }}"><span>📩</span><span><strong>{{ f.parent_name }}</strong> · {{ f.phone }}{% if f.children %} · {{ f.children[0].name }}{% endif %}<br><span class="muted small">Escríbele hoy para agendar la evaluación gratis.</span></span></a>
-  {% endfor %}
-</div>
+{# ---- El siguiente paso más importante ---- #}
+{% if requests_new %}{% set f = requests_new[0] %}
+  <a class="next" href="/familias/{{ f.id }}"><span class="next-ic">{{ icon('inbox', 22) }}</span><span class="next-body"><small>Tu siguiente paso</small><strong>Escríbele a {{ f.parent_name }}</strong><span>Pidió información desde tu página{% if f.children %} para {{ f.children[0].name }}{% endif %}. Agenda la evaluación gratis.{% if requests_new|length > 1 %} (+{{ requests_new|length - 1 }} más){% endif %}</span></span>{{ icon('arrow-right', 20) }}</a>
+{% elif overdue %}
+  <a class="next" href="#confirmar"><span class="next-ic" style="background:var(--accent-soft);color:var(--accent)">{{ icon('check-circle', 22) }}</span><span class="next-body"><small style="color:var(--accent)">Tu siguiente paso</small><strong>Confirma {{ overdue|length }} clase{{ 's' if overdue|length != 1 }} pasada{{ 's' if overdue|length != 1 }}</strong><span>Así los saldos de las familias quedan al día.</span></span>{{ icon('arrow-right', 20) }}</a>
+{% elif today_lessons %}{% set l = today_lessons[0] %}
+  <a class="next" href="/clases/{{ l.id }}"><span class="next-ic" style="background:var(--primary-soft);color:var(--primary)">{{ icon('book', 22) }}</span><span class="next-body"><small style="color:var(--primary)">Hoy</small><strong>Clase a las {{ l.start }} con {{ m.kids(l) }}</strong><span>{{ l.minutes }} min · {{ PLACES[l.place] }}</span></span>{{ icon('arrow-right', 20) }}</a>
+{% elif owed %}{% set f, b = owed[0] %}
+  <a class="next" href="/familias/{{ f.id }}"><span class="next-ic" style="background:var(--gold-soft);color:#8a5a00">{{ icon('wallet', 22) }}</span><span class="next-body"><small style="color:#8a5a00">Tu siguiente paso</small><strong>Cobra {{ money(b) }} a {{ f.parent_name }}</strong><span>Comparte su portal para que vea las clases y el saldo.</span></span>{{ icon('arrow-right', 20) }}</a>
 {% endif %}
+
+{% set goal = prefs.goal_families|int %}
+<section class="stats" aria-label="Tu negocio este mes">
+  <div class="stat big">
+    <div class="ring" style="--p: {{ [100, (active|length * 100 // goal) if goal else 0]|min }}"><span>{{ active|length }}<small>de {{ goal }}</small></span></div>
+    <div><strong>Familias activas</strong><p>{% if active|length >= goal %}¡Llegaste a tu meta! 🎉{% else %}Te falta{{ 'n' if goal - active|length != 1 }} {{ goal - active|length }} para tu meta.{% endif %}</p></div>
+  </div>
+  <div class="stat"><span class="stat-ic">{{ icon('wallet', 18) }}</span><span class="num">{{ money(paid_month) }}</span><span>Cobrado este mes</span></div>
+  <div class="stat"><span class="stat-ic">{{ icon('shield', 18) }}</span><span class="num">{{ money(tax) }}</span><span>Apartar para impuestos ({{ prefs.tax_pct }}%)</span></div>
+  <div class="stat"><span class="stat-ic">{{ icon('dollar', 18) }}</span><span class="num {{ 'due-text' if owed_total > 0 }}">{{ money(owed_total) }}</span><span>Te deben</span></div>
+</section>
 
 {% if overdue %}
-<div class="card" style="border-color:#f7cfc5">
-  <h2>¿Se dieron estas clases?</h2>
-  <p class="muted small">Márcalas para que el saldo de cada familia esté al día.</p>
-  <div class="grid3">{% for l in overdue %}<div><div class="small muted">{{ l.day|dia }}</div>{{ m.lesson_card(l, csrf, '/') }}</div>{% endfor %}</div>
-</div>
+<section class="card" id="confirmar" style="border-color:#f7cfc5">
+  <div class="section-head"><h2>{{ icon('check-circle') }} ¿Se dieron estas clases?</h2></div>
+  <p class="muted small" style="margin-top:-6px">Márcalas para que el saldo de cada familia esté al día.</p>
+  <div class="grid3">{% for l in overdue %}<div><div class="small muted" style="font-weight:800;margin-bottom:4px">{{ (l.day|fecha_larga)|capitalize }}</div>{{ m.lesson_card(l, csrf, '/') }}</div>{% endfor %}</div>
+</section>
 {% endif %}
 
-<div class="grid2">
-  <div class="card">
-    <h2>Próximas clases (7 días)</h2>
+<div class="grid-main">
+  <section class="card">
+    <div class="section-head"><h2>{{ icon('calendar') }} Próximas clases</h2><a href="/clases">Ver semana {{ icon('arrow-right', 16) }}</a></div>
     {% for l in upcoming %}
-      <a class="todo int" href="/clases/{{ l.id }}"><span>📅</span><span><strong>{{ l.day|dia }} · {{ l.start }}</strong> · {{ l.minutes }} min<br>{{ m.kids(l) }} <span class="muted small">· {{ PLACES[l.place] }}</span></span></a>
+      <a class="todo int" href="/clases/{{ l.id }}"><span class="todo-ic">{{ icon('book') }}</span><span class="todo-body"><small class="when">{{ 'Hoy' if l.day == today else (l.day|fecha_larga)|capitalize }} · {{ l.start }}</small><strong>{{ m.kids(l) }}</strong><span>{{ l.minutes }} min · {{ PLACES[l.place] }}</span></span>{{ icon('chevron-right', 18) }}</a>
     {% else %}
-      <p class="muted">No tienes clases programadas. <a href="/clases#nueva">Agrega una</a>.</p>
+      {{ empty('calendar', 'Sin clases en los próximos 7 días', 'Programa la siguiente clase para tus familias.', '/clases#nueva', 'Programar clase') }}
     {% endfor %}
-  </div>
-  <div class="card">
-    <h2>Pendientes</h2>
+  </section>
+  <section class="card pend">
+    <h2>{{ icon('list') }} Pendientes</h2>
+    {% for f in requests_new %}
+      <a class="todo int" href="/familias/{{ f.id }}"><span class="todo-ic">{{ icon('inbox') }}</span><span class="todo-body"><small class="when">Solicitud nueva</small><strong>{{ f.parent_name }}</strong><span>{{ f.phone }}{% if f.children %} · {{ f.children[0].name }}{% endif %}</span></span>{{ icon('chevron-right', 18) }}</a>
+    {% endfor %}
     {% for f, b in owed %}
-      <a class="todo dl" href="/familias/{{ f.id }}"><span>💵</span><span>{{ f.parent_name }} te debe <strong>{{ money(b) }}</strong></span></a>
+      <a class="todo dl" href="/familias/{{ f.id }}"><span class="todo-ic">{{ icon('wallet') }}</span><span class="todo-body"><small class="when">Por cobrar</small><strong>{{ f.parent_name }}</strong><span>Te debe {{ money(b) }}</span></span>{{ icon('chevron-right', 18) }}</a>
     {% endfor %}
     {% for c, last in due_eval %}
-      <a class="todo fu" href="/ninos/{{ c.id }}#progreso"><span>📝</span><span>Evaluar a <strong>{{ c.name }}</strong> {% if last %}(última: {{ last.strftime('%d/%m') }}){% else %}(nunca evaluado){% endif %}</span></a>
+      <a class="todo fu" href="/ninos/{{ c.id }}#progreso"><span class="todo-ic">{{ icon('pencil') }}</span><span class="todo-body"><small class="when">Evaluar</small><strong>{{ c.name }}</strong><span>{% if last %}Última evaluación: {{ last|fecha_corta }}{% else %}Nunca evaluado{% endif %}</span></span>{{ icon('chevron-right', 18) }}</a>
     {% endfor %}
-    {% for f in followups %}
-      <a class="todo" href="/familias/{{ f.id }}"><span>📞</span><span>Dar seguimiento a <strong>{{ f.parent_name }}</strong> ({{ FAMILY_LABELS[f.status] }})</span></a>
+    {% for f in followups if not f.is_new %}
+      <a class="todo" href="/familias/{{ f.id }}"><span class="todo-ic">{{ icon('phone') }}</span><span class="todo-body"><small class="when">Seguimiento</small><strong>{{ f.parent_name }}</strong><span>{{ FAMILY_LABELS[f.status] }}</span></span>{{ icon('chevron-right', 18) }}</a>
     {% endfor %}
-    {% if not owed and not due_eval and not followups %}<p class="muted">¡Todo al día! 🎉</p>{% endif %}
-  </div>
+    {% if not owed and not due_eval and not followups and not requests_new %}
+      {{ empty('check-circle', 'Todo al día', 'No hay cobros, evaluaciones ni seguimientos pendientes.') }}
+    {% endif %}
+  </section>
 </div>
 
-<div class="card" id="plan">
-  <div class="row" style="justify-content:space-between">
-    <h2 style="margin:0">Plan de arranque de 30 días</h2>
-    <span class="muted small">{{ n_done }} de {{ n_items }} listos</span>
-  </div>
-  <div class="bar mt"><i style="width:{{ (100 * n_done / n_items)|round|int }}%"></i></div>
-  <div class="grid2 mt">
-  {% for title, items in plan %}
-    <div>
-      <h3>{{ title }}</h3>
-      {% for key, text in items %}
-      <form method="post" action="/plan/{{ key }}" class="check-item {{ 'done' if checklist.get(key) }}">
-        <input type="hidden" name="csrf" value="{{ csrf }}">
-        <button title="Marcar">{{ '✓' if checklist.get(key) else '' }}</button><span>{{ text }}</span>
-      </form>
-      {% endfor %}
+<section class="card" id="plan">
+  <div class="section-head"><h2>{{ icon('sprout') }} Plan de arranque de 30 días</h2><span class="muted small" style="font-weight:800">{{ n_done }} de {{ n_items }} listos</span></div>
+  <div class="bar" role="progressbar" aria-valuenow="{{ n_done }}" aria-valuemin="0" aria-valuemax="{{ n_items }}"><i style="width:{{ (100 * n_done / n_items)|round|int }}%"></i></div>
+  <details {{ 'open' if n_done < n_items }} style="margin-top:14px">
+    <summary>{{ 'Ver los pasos' if n_done < n_items else '¡Completaste el plan! Ver pasos' }}</summary>
+    <div class="grid2 mt">
+    {% for title, items in plan %}
+      <div class="plan-week">
+        <h3>{{ title }}</h3>
+        {% for key, text in items %}
+        <form method="post" action="/plan/{{ key }}" class="check-item {{ 'done' if checklist.get(key) }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button title="{{ 'Desmarcar' if checklist.get(key) else 'Marcar como listo' }}" aria-label="{{ 'Desmarcar' if checklist.get(key) else 'Marcar como listo' }}: {{ text }}">{% if checklist.get(key) %}{{ icon('check', 14) }}{% endif %}</button><span>{{ text }}</span>
+        </form>
+        {% endfor %}
+      </div>
+    {% endfor %}
     </div>
-  {% endfor %}
-  </div>
-</div>
+  </details>
+</section>
 {% endblock %}

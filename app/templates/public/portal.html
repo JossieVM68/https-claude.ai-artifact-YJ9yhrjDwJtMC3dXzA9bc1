@@ -1,62 +1,70 @@
 {% extends "public/base.html" %}
+{% from "_m.html" import icon %}
 {% block title %}{{ t.portal_h.format(name=f.parent_name) }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block footer_extra %}{% endblock %}
+{% block pubnav %}{% endblock %}
 {% block content %}
 {% macro dia(dt) %}{{ t.days[dt.weekday()] }} {{ dt.strftime('%m/%d' if lang == 'en' else '%d/%m') }}{% endmacro %}
 {% macro mine(l) %}{% for a in l.attendees if a.child_id in ids %}{{ a.child.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endmacro %}
-<div class="hero">
+<section class="portal-hero">
   <div>
-    <h1>{{ t.portal_h.format(name=f.parent_name) }} 🍎</h1>
-    <p class="muted" style="margin:0">{{ t.portal_intro }}</p>
+    <span class="private">{{ icon('lock', 14) }} {{ 'Página privada de tu familia' if lang == 'es' else 'Your family’s private page' }}</span>
+    <h1>{{ t.portal_h.format(name=f.parent_name) }}</h1>
+    <p>{{ t.portal_intro }}</p>
   </div>
-  {% if wa %}<a class="btn wa" href="{{ wa }}" target="_blank" rel="noopener">{{ t.contact }}</a>{% endif %}
-</div>
+  {% if wa %}<a class="btn wa" href="{{ wa }}" target="_blank" rel="noopener">{{ icon('chat', 18) }} {{ t.contact }}</a>{% endif %}
+</section>
 
 <div class="grid2">
-  <div class="card">
-    <h2>{{ t.next_h }}</h2>
+  <section class="card">
+    <h2>{{ icon('calendar') }} {{ t.next_h }}</h2>
     {% for l in upcoming %}
-      <div class="todo int"><span>📅</span><span><strong>{{ dia(l.day) }} · {{ l.start }}</strong> · {{ l.minutes }} {{ t.minutes }}<br>{{ mine(l) }} <span class="muted small">· {{ t.places[l.place] }}</span></span></div>
+      <div class="todo int" style="cursor:default"><span class="todo-ic">{{ icon('book') }}</span><span class="todo-body"><small class="when">{{ dia(l.day) }} · {{ l.start }}</small><strong>{{ mine(l) }}</strong><span>{{ l.minutes }} {{ t.minutes }} · {{ t.places[l.place] }}</span></span></div>
     {% else %}<p class="muted">{{ t.no_next }}</p>{% endfor %}
-  </div>
-  <div class="card">
-    <h2>{{ t.pay_h }}</h2>
-    {% if balance > 0 %}<div class="flash warn">{{ t.owes }}: <strong>{{ money(balance) }}</strong></div>
-    {% elif balance < 0 %}<div class="flash">{{ t.credit }}: <strong>{{ money(-balance) }}</strong></div>
-    {% else %}<div class="flash">{{ t.even }}</div>{% endif %}
-    <table class="t">
+  </section>
+  <section class="card">
+    <h2>{{ icon('wallet') }} {{ t.pay_h }}</h2>
+    {% if balance > 0 %}<div class="balance owes">{{ icon('alert', 22) }}<div><div>{{ t.owes }}</div><span class="amt">{{ money(balance) }}</span></div></div>
+    {% elif balance < 0 %}<div class="balance ok">{{ icon('check-circle', 22) }}<div><div>{{ t.credit }}</div><span class="amt">{{ money(-balance) }}</span></div></div>
+    {% else %}<div class="balance ok">{{ icon('check-circle', 22) }}<div>{{ t.even }}</div></div>{% endif %}
+    <div class="scroll"><table class="t">
       {% for p in f.payments[:8] %}<tr><td>{{ p.paid_on.strftime('%m/%d/%Y' if lang == 'en' else '%d/%m/%Y') }}</td><td><strong>{{ money(p.amount) }}</strong></td><td class="muted">{{ p.method }}</td></tr>
       {% else %}<tr><td class="muted">{{ t.no_pay }}</td></tr>{% endfor %}
-    </table>
-  </div>
+    </table></div>
+  </section>
 </div>
 
 <h2 class="section-h">{{ t.progress_h }}</h2>
-<div class="grid2">
+<div class="grid2" style="margin-top:16px">
   {% for c in f.children if c.active %}
-  <div class="card">
-    <h3 style="margin-top:0">{{ c.name }}</h3>
+  <section class="card">
     {% if c.assessments %}
       {% set ev = c.assessments[0] %}
-      <p class="muted small">{{ ev.done_on.strftime('%m/%d/%Y' if lang == 'en' else '%d/%m/%Y') }}</p>
-      {% for key, v in ev.skills.items() %}
+      {% set vals = ev.skills.values()|reject('none')|list %}
+      <div class="prog-summary">
+        {% if vals %}{% set pct = (100 * (vals|sum) / (2 * vals|length))|round|int %}<div class="ring" style="--p: {{ pct }}"><span>{{ pct }}%</span></div>{% endif %}
+        <div><h3 style="margin:0;font-family:var(--display);font-size:1.3rem">{{ c.name }}</h3><p class="muted small" style="margin:2px 0 0">{{ ev.done_on.strftime('%m/%d/%Y' if lang == 'en' else '%d/%m/%Y') }}</p></div>
+      </div>
+      {% for key, v in ev.skills.items() if v is not none %}
       <div class="skill"><span>{{ skill_names.get(key, key) }}</span><span class="lvl lvl{{ v }}">{{ t.lvl[v] }}</span></div>
       {% endfor %}
-    {% else %}<p class="muted">{{ t.no_progress }}</p>{% endif %}
-  </div>
+    {% else %}<h3 style="margin-top:0">{{ c.name }}</h3><p class="muted">{{ t.no_progress }}</p>{% endif %}
+  </section>
   {% endfor %}
 </div>
 
-<div class="card mt">
-  <h2>{{ t.notes_h }}</h2>
+<section class="card mt">
+  <h2>{{ icon('book') }} {{ t.notes_h }}</h2>
   {% for l in given if l.notes or l.topic %}
-    <p><strong>{{ dia(l.day) }}</strong> · {{ mine(l) }}{% if l.topic %} · {{ l.topic }}{% endif %}<br>{{ l.notes }}</p>
+    <div class="todo" style="cursor:default"><span class="todo-ic">{{ icon('pencil') }}</span><span class="todo-body"><small class="when">{{ dia(l.day) }} · {{ mine(l) }}{% if l.topic %} · {{ l.topic }}{% endif %}</small><span style="color:var(--ink-2)">{{ l.notes }}</span></span></div>
   {% else %}<p class="muted">{{ t.no_notes }}</p>{% endfor %}
-</div>
+</section>
 
-<div class="card">
-  <h2>{{ t.rules_h }}</h2>
-  <ol class="small">{% for r in rules %}<li>{{ r }}</li>{% endfor %}</ol>
-</div>
+<section class="card">
+  <details>
+    <summary>{{ t.rules_h }}</summary>
+    <ol class="small" style="line-height:1.7">{% for r in rules %}<li>{{ r }}</li>{% endfor %}</ol>
+  </details>
+</section>
 {% endblock %}
