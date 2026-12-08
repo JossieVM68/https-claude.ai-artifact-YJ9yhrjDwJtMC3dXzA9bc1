@@ -587,3 +587,9 @@ body.pub{background:var(--bg)}
 .weeknav .btn{min-height:40px}
 .meta-line{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--muted);font-weight:700}
 .meta-line span{display:inline-flex;align-items:center;gap:5px}
+
+/* App instalada (pantalla completa en el celular) */
+html.standalone .top{padding-top:calc(10px + env(safe-area-inset-top))}
+.install-steps{margin:10px 0 0;padding-left:20px;line-height:1.8;color:var(--ink-2)}
+.install-steps .i{vertical-align:-4px;color:var(--primary)}
+.install-ok{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:var(--r);background:var(--good-soft);color:var(--good);font-weight:800}
