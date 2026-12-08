@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 import bcrypt
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
@@ -179,6 +179,13 @@ def _blocked(ip: str) -> bool:
     return len(_fails[ip]) >= 5
 
 
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    # Se sirve desde la raíz para que controle toda la app (instalable en el celular).
+    return FileResponse(BASE / "static" / "sw.js", media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
@@ -193,6 +200,8 @@ def login_page(request: Request):
         db.close()
     if not has_pw:
         return RedirectResponse("/setup", 303)
+    if request.session.get("uid"):
+        return RedirectResponse("/", 303)
     return render(request, "login.html")
 
 
@@ -392,7 +401,9 @@ def default_charge(prefs: dict, fam: Family | None, minutes: int, n_kids: int) -
 # ---------------- Inicio ----------------
 
 @app.get("/", response_class=HTMLResponse)
-def dashboard(request: Request, lang: str = ""):
+def dashboard(request: Request, lang: str = "", app: str = ""):
+    if app and not lang and not request.session.get("uid"):
+        return RedirectResponse("/login", 303)  # la app instalada abre directo en «Entrar»
     if not request.session.get("uid") or lang:
         return public_home(request, lang)
     require_login(request)
