@@ -1,32 +1,48 @@
-<!doctype html>
+{% from "_m.html" import icon %}<!doctype html>
 <html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}{{ t.title }}{% endblock %} · {{ prefs.business_name }}</title>
 <meta name="description" content="{{ t.tagline }}">
 {% block robots %}{% endblock %}
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#0f6b63">
+<meta property="og:title" content="{{ t.title }}">
+<meta property="og:description" content="{{ t.tagline }}">
+<meta property="og:image" content="/static/portada.svg">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="/static/style.css?v=2">
 </head>
-<body>
+<body class="pub">
+<a class="skip" href="#contenido">{{ 'Saltar al contenido' if lang == 'es' else 'Skip to content' }}</a>
 <header class="pub-top">
-  <a class="brand" href="/?lang={{ lang }}"><span class="logo">🍎</span> {{ prefs.business_name }}</a>
-  <a class="btn ghost" href="{{ request.url.path }}?lang={{ t.lang_other_code }}">{{ t.lang_other }}</a>
+  <a class="brand" href="/?lang={{ lang }}"><img src="/static/icon.svg" alt="" width="34" height="34"><span>{{ prefs.business_name }}</span></a>
+  <nav class="pub-nav" aria-label="{{ 'Secciones' if lang == 'es' else 'Sections' }}">
+    {% block pubnav %}
+    <a class="lnk" href="/?lang={{ lang }}#programas">{{ t.programs_h }}</a>
+    <a class="lnk" href="/?lang={{ lang }}#precios">{{ t.prices_h }}</a>
+    <a class="lnk" href="/?lang={{ lang }}#preguntas">{{ t.faq_h }}</a>
+    {% endblock %}
+    <a class="btn ghost sm" href="{{ request.url.path }}?lang={{ t.lang_other_code }}" lang="{{ t.lang_other_code }}" hreflang="{{ t.lang_other_code }}">{{ icon('globe', 16) }} {{ t.lang_other }}</a>
+  </nav>
 </header>
-<main class="wrap">
-  {% for kind, msg in flashes %}<div class="flash {{ kind }}">{{ msg }}</div>{% endfor %}
+<main class="wrap" id="contenido">
+  <div class="flashes" role="status" aria-live="polite">
+  {% for kind, msg in flashes %}<div class="flash {{ kind }}">{{ icon({'error':'alert','warn':'alert','info':'info'}.get(kind, 'check-circle'), 18) }}<span>{{ msg }}</span></div>{% endfor %}
+  </div>
   {% block content %}{% endblock %}
 </main>
 <footer class="pub-foot">
-  {{ prefs.business_name }} · {{ t.footer }}<br>
+  <img src="/static/icon.svg" alt="" width="40" height="40">
+  <strong>{{ prefs.business_name }}</strong><br>{{ t.footer }}<br>
   {% block footer_extra %}<a href="/login" class="muted">{{ t.admin }}</a>{% endblock %}
 </footer>
+{% block sticky %}{% endblock %}
 <script src="/static/app.js?v=2"></script>
 </body>
 </html>

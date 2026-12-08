@@ -3,7 +3,7 @@
   "short_name": "Tutoría",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#faf7f2",
-  "theme_color": "#0f766e",
+  "background_color": "#f6f3ec",
+  "theme_color": "#0f6b63",
   "icons": [{"src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
 }

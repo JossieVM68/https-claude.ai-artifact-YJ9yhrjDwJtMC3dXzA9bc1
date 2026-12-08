@@ -1,17 +1,18 @@
 {% extends "base.html" %}
 {% import "_m.html" as m with context %}
+{% from "_m.html" import icon %}
 {% block title %}Clase{% endblock %}
 {% block content %}
-<a class="back" href="/clases?semana={{ l.day.isoformat() }}">← Semana</a>
-<div class="hero">
+<a class="back" href="/clases?semana={{ l.day.isoformat() }}">{{ icon('arrow-left', 16) }} Semana</a>
+<section class="hero">
   <div>
     <h1>{{ m.kids(l) }}</h1>
-    <p class="muted" style="margin:0">{{ l.day.strftime('%d/%m/%Y') }} · {{ l.start }} · {{ l.minutes }} min · {{ PLACES[l.place] }} · <span class="pill st-{{ l.status }}">{{ SESSION_LABELS[l.status] }}</span></p>
+    <p class="meta-line"><span>{{ icon('calendar', 16) }} {{ (l.day|fecha_larga)|capitalize }}</span><span>{{ icon('clock', 16) }} {{ l.start }} · {{ l.minutes }} min</span><span>{{ icon('pin', 16) }} {{ PLACES[l.place] }}</span><span class="pill st-{{ l.status }}">{{ SESSION_LABELS[l.status] }}</span></p>
   </div>
   <div class="actions">
-    <a class="btn" href="/clases/{{ l.id }}/nota">Nota para los padres</a>
+    <a class="btn primary" href="/clases/{{ l.id }}/nota">{{ icon('chat', 18) }} Nota para los padres</a>
   </div>
-</div>
+</section>
 
 <div class="card">
   <form method="post" action="/clases/{{ l.id }}">
@@ -35,9 +36,9 @@
       </div>
     </details>
     <input type="hidden" name="keep_charge" value="1">
-    <div class="actions mt"><button class="btn primary">Guardar</button></div>
+    <div class="actions mt"><button class="btn primary">{{ icon('check', 18) }} Guardar</button></div>
   </form>
   <p class="small muted mt">Cobro: {% for a in l.attendees %}{{ a.child.name }} {{ money(a.charge) }}{% if not loop.last %} · {% endif %}{% endfor %}. Solo se suma al saldo cuando la clase está “dada” o “cancelada tarde”.</p>
-  <form method="post" action="/clases/{{ l.id }}/borrar" data-confirm="¿Borrar esta clase?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link danger">Borrar clase</button></form>
+  <form method="post" action="/clases/{{ l.id }}/borrar" data-confirm="¿Borrar esta clase?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link danger">{{ icon('trash', 16) }} Borrar clase</button></form>
 </div>
 {% endblock %}

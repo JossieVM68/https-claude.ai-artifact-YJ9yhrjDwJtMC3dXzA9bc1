@@ -1,37 +1,39 @@
 {% extends "base.html" %}
 {% import "_m.html" as m with context %}
+{% from "_m.html" import icon, empty, avatar %}
 {% block title %}{{ f.parent_name }}{% endblock %}
 {% block content %}
-<a class="back" href="/familias">← Familias</a>
-<div class="hero">
+<a class="back" href="/familias">{{ icon('arrow-left', 16) }} Familias</a>
+<section class="hero">
   <div>
     <h1>{{ f.parent_name }}</h1>
-    <p class="muted" style="margin:0">{% if f.phone %}📞 {{ f.phone }} · {% endif %}<span class="pill st-{{ f.status }}">{{ FAMILY_LABELS[f.status] }}</span></p>
+    <p class="muted row" style="gap:10px">{% if f.phone %}<a href="tel:{{ f.phone }}" class="row" style="gap:4px;font-weight:800">{{ icon('phone', 16) }} {{ f.phone }}</a>{% endif %}<span class="pill st-{{ f.status }}">{{ FAMILY_LABELS[f.status] }}</span></p>
   </div>
   <form method="post" action="/familias/{{ f.id }}/estado" class="inline">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <select name="status" data-autosubmit><option value="">Cambiar estado…</option>{% for st in statuses %}<option value="{{ st }}">{{ FAMILY_LABELS[st] }}</option>{% endfor %}</select>
+    <label class="sr-only" for="chg-status">Cambiar estado</label>
+    <select id="chg-status" name="status" data-autosubmit><option value="">Cambiar estado…</option>{% for st in statuses %}<option value="{{ st }}">{{ FAMILY_LABELS[st] }}</option>{% endfor %}</select>
   </form>
-</div>
+</section>
 
 <div class="stats4">
-  <div class="stat"><span class="num {{ 'due-text' if balance > 0 }}">{{ money(balance if balance > 0 else 0) }}</span>{% if balance < 0 %}Al día ({{ money(-balance) }} a favor){% else %}Te debe{% endif %}</div>
-  <div class="stat"><span class="num">{{ f.children|length }}</span>Niños</div>
-  <div class="stat"><span class="num">{{ lessons|selectattr('status','equalto','dada')|list|length }}</span>Clases dadas</div>
-  <div class="stat"><span class="num">{{ 'Sí' if f.rules_signed else 'No' }}</span>Firmó reglas y aviso</div>
+  <div class="stat"><span class="stat-ic">{{ icon('wallet', 18) }}</span><span class="num {{ 'due-text' if balance > 0 }}">{{ money(balance if balance > 0 else 0) }}</span><span>{% if balance < 0 %}Al día ({{ money(-balance) }} a favor){% else %}Te debe{% endif %}</span></div>
+  <div class="stat"><span class="stat-ic">{{ icon('smile', 18) }}</span><span class="num">{{ f.children|length }}</span><span>Niños</span></div>
+  <div class="stat"><span class="stat-ic">{{ icon('book', 18) }}</span><span class="num">{{ lessons|selectattr('status','equalto','dada')|list|length }}</span><span>Clases dadas</span></div>
+  <div class="stat"><span class="stat-ic">{{ icon('file', 18) }}</span><span class="num">{{ 'Sí' if f.rules_signed else 'No' }}</span><span>Firmó reglas y aviso</span></div>
 </div>
 {% if not f.rules_signed and f.status in ['evaluacion','activa'] %}
-<div class="flash warn">Falta que esta familia firme las reglas con el aviso de exención de licencia. <a href="/materiales/inscripcion{% if f.children %}?nino={{ f.children[0].id }}{% endif %}">Imprimir formulario</a> y anota la fecha abajo.</div>
+<div class="flash warn">{{ icon('alert', 18) }}<span>Falta que esta familia firme las reglas con el aviso de exención de licencia. <a href="/materiales/inscripcion{% if f.children %}?nino={{ f.children[0].id }}{% endif %}">Imprimir formulario</a> y anota la fecha abajo.</span></div>
 {% endif %}
 
 <div class="grid2">
   <div class="card">
-    <h2>Niños</h2>
+    <h2>{{ icon('smile') }} Niños</h2>
     {% for c in f.children %}
-      <a class="todo" href="/ninos/{{ c.id }}"><span>🧒</span><span><strong>{{ c.name }}</strong> · {{ m.age(c) }}{% if c.program %}<br><span class="muted small">{{ PROGRAMS[c.program] }}</span>{% endif %}{% if not c.active %} <span class="tag">inactivo</span>{% endif %}</span></a>
+      <a class="todo" href="/ninos/{{ c.id }}">{{ avatar(c.name, loop.index) }}<span class="todo-body"><strong>{{ c.name }}{% if not c.active %} <span class="tag">inactivo</span>{% endif %}</strong><span>{{ m.age(c) }}{% if c.program %} · {{ PROGRAMS[c.program] }}{% endif %}</span></span>{{ icon('chevron-right', 18) }}</a>
     {% endfor %}
     <details {% if not f.children %}open{% endif %}>
-      <summary>+ Agregar niño</summary>
+      <summary>Agregar niño</summary>
       <form method="post" action="/familias/{{ f.id }}/ninos">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="grid2 tight">
@@ -45,7 +47,7 @@
   </div>
 
   <div class="card">
-    <h2>Pagos</h2>
+    <h2>{{ icon('wallet') }} Pagos</h2>
     <form method="post" action="/familias/{{ f.id }}/pagos" class="row wrap">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <label class="grow" style="margin:0">Cantidad ($)<input name="amount" inputmode="decimal" required></label>
@@ -55,21 +57,21 @@
     </form>
     <table class="t mt">
       {% for p in f.payments %}
-      <tr><td>{{ p.paid_on.strftime('%d/%m/%Y') }}</td><td><strong>{{ money(p.amount) }}</strong></td><td class="muted">{{ p.method }}</td>
-        <td><form method="post" action="/pagos/{{ p.id }}/borrar" data-confirm="¿Borrar este pago?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link danger small">Borrar</button></form></td></tr>
+      <tr><td>{{ p.paid_on|fecha_corta }} {{ p.paid_on.year }}</td><td><strong>{{ money(p.amount) }}</strong></td><td class="muted">{{ p.method }}</td>
+        <td><form method="post" action="/pagos/{{ p.id }}/borrar" data-confirm="¿Borrar este pago?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link danger small" aria-label="Borrar pago">{{ icon('trash', 16) }}</button></form></td></tr>
       {% else %}<tr><td class="muted">Sin pagos todavía.</td></tr>{% endfor %}
     </table>
   </div>
 </div>
 
 <div class="card" id="portal">
-  <h2>Portal de la familia</h2>
+  <h2>{{ icon('link') }} Portal de la familia</h2>
   <p class="muted small">Un enlace privado donde los papás ven sus próximas clases, las notas, el progreso y los pagos. No necesitan contraseña: solo quien tenga el enlace puede verlo.</p>
   {% if portal_url %}
-    <div class="row"><input id="portal-url" value="{{ portal_url }}" readonly class="grow"><button class="btn" data-copy="portal-url">Copiar</button></div>
+    <div class="share"><input id="portal-url" value="{{ portal_url }}" readonly aria-label="Enlace del portal"><button class="btn" data-copy="portal-url">{{ icon('copy', 16) }} Copiar</button></div>
     <div class="actions mt">
-      <a class="btn wa" href="{{ share }}" target="_blank" rel="noopener">Mandar por WhatsApp</a>
-      <a class="btn" href="{{ portal_url }}" target="_blank" rel="noopener">Ver como los papás</a>
+      <a class="btn wa" href="{{ share }}" target="_blank" rel="noopener">{{ icon('chat', 18) }} Mandar por WhatsApp</a>
+      <a class="btn" href="{{ portal_url }}" target="_blank" rel="noopener">{{ icon('external', 16) }} Ver como los papás</a>
       <form method="post" action="/familias/{{ f.id }}/portal" data-confirm="¿Crear un enlace nuevo? El anterior dejará de funcionar."><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Crear enlace nuevo</button></form>
       <form method="post" action="/familias/{{ f.id }}/portal"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="off" value="1"><button class="link danger">Apagar enlace</button></form>
     </div>
@@ -79,19 +81,20 @@
 </div>
 
 <div class="card">
-  <h2>Clases</h2>
-  {% if f.children %}<a class="btn" href="/clases?nino={{ f.children[0].id }}#nueva">+ Programar clase</a>{% endif %}
+  <div class="section-head"><h2>{{ icon('calendar') }} Clases</h2>{% if f.children %}<a href="/clases?nino={{ f.children[0].id }}#nueva">{{ icon('plus', 16) }} Programar clase</a>{% endif %}</div>
+  <div class="scroll">
   <table class="t mt">
     {% for l in lessons %}
-    <tr><td><a href="/clases/{{ l.id }}">{{ l.day.strftime('%d/%m/%Y') }} · {{ l.start }}</a></td><td>{{ m.kids(l) }}</td><td>{{ l.minutes }} min</td>
+    <tr><td><a href="/clases/{{ l.id }}">{{ l.day|dia }} · {{ l.start }}</a></td><td>{{ m.kids(l) }}</td><td>{{ l.minutes }} min</td>
       <td><span class="pill st-{{ l.status }}">{{ SESSION_LABELS[l.status] }}</span></td>
       <td>{{ money(l.attendees|selectattr('child_id','in',child_ids)|sum(attribute='charge')) }}</td></tr>
     {% else %}<tr><td class="muted">Todavía no hay clases.</td></tr>{% endfor %}
   </table>
+  </div>
 </div>
 
 <div class="card">
-  <h2>Datos de la familia</h2>
+  <h2>{{ icon('pencil') }} Datos de la familia</h2>
   <form method="post" action="/familias/{{ f.id }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <div class="grid2 tight">
@@ -110,7 +113,7 @@
     <div class="actions"><button class="btn primary">Guardar</button></div>
   </form>
   <form method="post" action="/familias/{{ f.id }}/borrar" data-confirm="¿Borrar esta familia con sus niños, pagos y evaluaciones? No se puede deshacer." class="mt">
-    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="link danger">Borrar familia</button>
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="link danger">{{ icon('trash', 16) }} Borrar familia</button>
   </form>
 </div>
 {% endblock %}

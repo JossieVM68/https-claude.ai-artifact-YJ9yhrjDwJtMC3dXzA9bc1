@@ -1,54 +1,57 @@
 {% extends "base.html" %}
+{% from "_m.html" import icon, empty, avatar %}
 {% block title %}Dinero{% endblock %}
 {% block content %}
 {% set meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'] %}
-<div class="hero">
-  <div><h1>Dinero · {{ meses[m0.month - 1] }} {{ m0.year }}</h1><p class="muted" style="margin:0">Lo que cobraste, lo que te deben y cuánto guardar para impuestos.</p></div>
-  <div class="actions">
-    <a class="btn" href="/dinero?mes={{ prev.strftime('%Y-%m') }}">← Mes anterior</a>
-    <a class="btn" href="/dinero?mes={{ next.strftime('%Y-%m') }}">Mes siguiente →</a>
-  </div>
-</div>
+<section class="hero">
+  <div><span class="eyebrow">{{ icon('wallet', 14) }} Dinero</span><h1>{{ meses[m0.month - 1]|capitalize }} {{ m0.year }}</h1><p class="muted">Lo que cobraste, lo que te deben y cuánto apartar para impuestos.</p></div>
+  <nav class="weeknav" aria-label="Cambiar mes">
+    <a class="btn" href="/dinero?mes={{ prev.strftime('%Y-%m') }}">{{ icon('chevron-left', 18) }} {{ meses[prev.month - 1][:3]|capitalize }}</a>
+    <a class="btn" href="/dinero?mes={{ next.strftime('%Y-%m') }}">{{ meses[next.month - 1][:3]|capitalize }} {{ icon('chevron-right', 18) }}</a>
+  </nav>
+</section>
 
 <div class="stats4">
-  <div class="stat"><span class="num">{{ money(received) }}</span>Cobrado (pagos recibidos)</div>
-  <div class="stat"><span class="num">{{ money(tax_amt) }}</span>Guardar para impuestos ({{ prefs.tax_pct }}%)</div>
-  <div class="stat"><span class="num">{{ money(earned) }}</span>Ganado por clases dadas</div>
-  <div class="stat"><span class="num">{{ '%.1f'|format(hours) }} h</span>Horas dadas{% if hours %} · {{ money(per_hour) }}/h{% endif %}</div>
+  <div class="stat"><span class="stat-ic">{{ icon('wallet', 18) }}</span><span class="num">{{ money(received) }}</span><span>Cobrado (pagos recibidos)</span></div>
+  <div class="stat"><span class="stat-ic">{{ icon('shield', 18) }}</span><span class="num">{{ money(tax_amt) }}</span><span>Apartar para impuestos ({{ prefs.tax_pct }}%)</span></div>
+  <div class="stat"><span class="stat-ic">{{ icon('book', 18) }}</span><span class="num">{{ money(earned) }}</span><span>Ganado por clases dadas</span></div>
+  <div class="stat"><span class="stat-ic">{{ icon('clock', 18) }}</span><span class="num">{{ '%.1f'|format(hours) }} h</span><span>Horas dadas{% if hours %} · {{ money(per_hour) }}/h{% endif %}</span></div>
 </div>
-<div class="flash info">En {{ m0.year }} llevas {{ money(year_received) }} cobrados. Ten guardados unos {{ money(year_tax) }} para impuestos. Para declarar gratis, busca un centro VITA del IRS en febrero.</div>
+<div class="flash info">{{ icon('info', 18) }}<span>En {{ m0.year }} llevas {{ money(year_received) }} cobrados. Ten guardados unos {{ money(year_tax) }} para impuestos. Para declarar gratis, busca un centro VITA del IRS en febrero.</span></div>
 
 <div class="grid2">
   <div class="card">
-    <h2>Saldos por familia</h2>
+    <h2>{{ icon('users') }} Saldos por familia</h2>
     {% for f, b in balances %}
-      <a class="todo {{ 'dl' if b > 0 }}" href="/familias/{{ f.id }}"><span>{{ '💵' if b > 0 else '✓' }}</span><span><strong>{{ f.parent_name }}</strong>: {% if b > 0 %}te debe {{ money(b) }}{% else %}tiene {{ money(-b) }} a favor (pagó por adelantado){% endif %}</span></a>
-    {% else %}<p class="muted">Todas las familias están al día.</p>{% endfor %}
+      <a class="todo {{ 'dl' if b > 0 }}" href="/familias/{{ f.id }}">{{ avatar(f.parent_name, loop.index0) }}<span class="todo-body"><strong>{{ f.parent_name }}</strong><span>{% if b > 0 %}<span class="money-neg">Te debe {{ money(b) }}</span>{% else %}<span class="money-pos">{{ money(-b) }} a favor</span> · pagó por adelantado{% endif %}</span></span>{{ icon('chevron-right', 18) }}</a>
+    {% else %}{{ empty('check-circle', 'Todas las familias están al día') }}{% endfor %}
   </div>
   <div class="card">
-    <h2>Anotar un pago</h2>
+    <h2>{{ icon('plus') }} Anotar un pago</h2>
     {% if fams %}
     <form method="post" id="payform" action="/familias/{{ fams[0].id }}/pagos">
       <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="/dinero">
-      <label>Familia<select id="payfam">{% for f in fams %}<option value="/familias/{{ f.id }}/pagos">{{ f.parent_name }}</option>{% endfor %}</select></label>
+      <label for="payfam">Familia<select id="payfam">{% for f in fams %}<option value="/familias/{{ f.id }}/pagos">{{ f.parent_name }}</option>{% endfor %}</select></label>
       <div class="grid2 tight">
         <label>Cantidad ($)<input name="amount" inputmode="decimal" required></label>
         <label>Fecha<input name="paid_on" type="date" value="{{ today.isoformat() }}"></label>
       </div>
       <label>Forma<select name="method"><option>Zelle</option><option>Efectivo</option><option>Cash App</option><option>Otro</option></select></label>
-      <button class="btn primary">Anotar pago</button>
+      <button class="btn primary">{{ icon('check', 18) }} Anotar pago</button>
     </form>
-    {% else %}<p class="muted">Registra una familia primero.</p>{% endif %}
+    {% else %}{{ empty('users', 'Registra una familia primero', '', '/familias#nueva', 'Registrar familia') }}{% endif %}
   </div>
 </div>
 
-<div class="card scroll">
-  <h2>Pagos de {{ meses[m0.month - 1] }}</h2>
+<section class="card">
+  <h2>{{ icon('list') }} Pagos de {{ meses[m0.month - 1] }}</h2>
+  <div class="scroll">
   <table class="t">
     <tr><th>Fecha</th><th>Familia</th><th>Cantidad</th><th>Forma</th><th>Impuestos</th></tr>
     {% for p in pays %}
-    <tr><td>{{ p.paid_on.strftime('%d/%m/%Y') }}</td><td><a href="/familias/{{ p.family_id }}">{{ p.family.parent_name }}</a></td><td><strong>{{ money(p.amount) }}</strong></td><td>{{ p.method }}</td><td class="muted">{{ money(p.amount|float * prefs.tax_pct / 100) }}</td></tr>
+    <tr><td>{{ p.paid_on|fecha_corta }}</td><td><a href="/familias/{{ p.family_id }}">{{ p.family.parent_name }}</a></td><td><strong>{{ money(p.amount) }}</strong></td><td>{{ p.method }}</td><td class="muted">{{ money(p.amount|float * prefs.tax_pct / 100) }}</td></tr>
     {% else %}<tr><td class="muted" colspan="5">Sin pagos este mes.</td></tr>{% endfor %}
   </table>
-</div>
+  </div>
+</section>
 {% endblock %}

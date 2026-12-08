@@ -1,29 +1,34 @@
 {% extends "base.html" %}
 {% import "_m.html" as m with context %}
+{% from "_m.html" import icon, empty %}
 {% block title %}Clases{% endblock %}
 {% block content %}
-<div class="hero">
-  <div><h1>Clases</h1><p class="muted" style="margin:0">Semana del {{ ws.strftime('%d/%m') }} · {{ '%.1f'|format(hours) }} horas · {{ money(week_total) }}</p></div>
+<section class="hero">
+  <div><span class="eyebrow">{{ icon('calendar', 14) }} Semana del {{ ws|fecha_corta }}</span><h1>Clases</h1>
+    <p class="meta-line"><span>{{ icon('clock', 16) }} {{ '%.1f'|format(hours) }} horas</span><span>{{ icon('wallet', 16) }} {{ money(week_total) }}</span></p></div>
   <div class="actions">
-    <a class="btn" href="/clases?semana={{ prev.isoformat() }}">← Anterior</a>
-    <a class="btn" href="/clases">Hoy</a>
-    <a class="btn" href="/clases?semana={{ next.isoformat() }}">Siguiente →</a>
+    <nav class="weeknav" aria-label="Cambiar semana">
+      <a class="btn" href="/clases?semana={{ prev.isoformat() }}" aria-label="Semana anterior">{{ icon('chevron-left', 18) }}</a>
+      <a class="btn" href="/clases">Hoy</a>
+      <a class="btn" href="/clases?semana={{ next.isoformat() }}" aria-label="Semana siguiente">{{ icon('chevron-right', 18) }}</a>
+    </nav>
+    <a class="btn primary" href="#nueva">{{ icon('plus', 18) }} Programar</a>
   </div>
-</div>
+</section>
 
 <div class="week">
   {% for day, ls in days %}
-  <div class="day {{ 'today' if day == today }}">
-    <h3><span>{{ ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][day.weekday()] }} {{ day.day }}</span><span class="count">{{ ls|length }}</span></h3>
-    {% for l in ls %}{{ m.lesson_card(l, csrf, '/clases?semana=' ~ ws.isoformat()) }}{% endfor %}
+  <div class="day {{ 'today' if day == today }} {{ 'has' if ls }}">
+    <h3><span>{{ ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][day.weekday()] }} {{ day.day }}{% if day == today %} · Hoy{% endif %}</span>{% if ls %}<span class="count">{{ ls|length }}</span>{% endif %}</h3>
+    {% for l in ls %}{{ m.lesson_card(l, csrf, '/clases?semana=' ~ ws.isoformat()) }}{% else %}<div class="day-empty">Libre</div>{% endfor %}
   </div>
   {% endfor %}
 </div>
 
-<div class="card mt" id="nueva">
-  <h2>Programar clase</h2>
+<section class="card mt" id="nueva">
+  <h2>{{ icon('plus') }} Programar clase</h2>
   {% if not kids %}
-    <p class="muted">Primero <a href="/familias#nueva">registra una familia</a> con su niño.</p>
+    {{ empty('users', 'Primero registra una familia', 'Necesitas al menos un niño para programar clases.', '/familias#nueva', 'Registrar familia') }}
   {% else %}
   <form method="post" action="/clases/nueva">
     <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -38,9 +43,9 @@
       <label>Repetir cada semana<select name="repeat"><option value="1">Solo esta vez</option><option value="4">4 semanas</option><option value="8">8 semanas</option><option value="12">12 semanas</option></select></label>
       <label>Precio por niño ($, vacío = automático)<input name="charge" inputmode="decimal" placeholder="Automático"></label>
     </div>
-    <p class="small muted">La app revisa sola las reglas: niños de 3–4 años máximo 1 hora al día, máximo 2 niños por clase, que no se te junten dos clases, y que no des clases en tu casa sin la licencia de Chicago. Para una evaluación gratis, escribe 0 en el precio.</p>
-    <button class="btn primary">Guardar clase</button>
+    <p class="flash info" style="margin:6px 0 14px">{{ icon('shield', 18) }}<span>La app revisa sola las reglas: niños de 3–4 años máximo 1 hora al día, máximo 2 niños por clase, que no se te junten dos clases, y que no des clases en tu casa sin la licencia de Chicago. Para una evaluación gratis, escribe 0 en el precio.</span></p>
+    <button class="btn primary">{{ icon('check', 18) }} Guardar clase</button>
   </form>
   {% endif %}
-</div>
+</section>
 {% endblock %}

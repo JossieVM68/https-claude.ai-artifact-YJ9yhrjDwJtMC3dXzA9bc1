@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% import "_m.html" as m with context %}
+{% from "_m.html" import icon, empty %}
 {% block title %}Nota para los padres{% endblock %}
 {% block content %}
-<a class="back" href="/clases/{{ l.id }}">← Clase</a>
-<div class="card">
-  <h2>Nota para los padres</h2>
+<a class="back" href="/clases/{{ l.id }}">{{ icon('arrow-left', 16) }} Clase</a>
+<div class="card narrow msg-card">
+  <h2>{{ icon('chat') }} Nota para los padres</h2>
   <p class="muted small">Cópiala y mándala por WhatsApp después de la clase.</p>
-  <textarea id="nota" rows="10" readonly>¡Hola! Así nos fue hoy, {{ l.day.strftime('%d/%m') }}, en la clase de {{ m.kids(l) }} 🍎
+  <textarea id="nota" rows="10" readonly>¡Hola! Así nos fue hoy, {{ l.day|fecha_larga }}, en la clase de {{ m.kids(l) }} 🍎
 {% if l.topic %}
 Tema: {{ l.topic }}{% endif %}
 {% if l.notes %}
@@ -15,6 +16,6 @@ Tema: {{ l.topic }}{% endif %}
 
 ¡Gracias por su confianza! Nos vemos en la próxima clase.
 — Josefina</textarea>
-  <div class="actions mt"><button class="btn primary" data-copy="nota">Copiar</button><a class="btn" href="/clases/{{ l.id }}">Editar notas de la clase</a></div>
+  <div class="actions mt"><button class="btn primary" data-copy="nota">{{ icon('copy', 18) }} Copiar nota</button><a class="btn ghost" href="/clases/{{ l.id }}">{{ icon('pencil', 16) }} Editar notas de la clase</a></div>
 </div>
 {% endblock %}

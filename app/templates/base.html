@@ -1,35 +1,59 @@
-<!doctype html>
+{% from "_m.html" import icon %}<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f6b63">
 <title>{% block title %}Mi Tutoría{% endblock %} · Mi Tutoría</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="/static/style.css?v=1">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍎</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/static/style.css?v=2">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 </head>
-<body>
+<body class="{{ 'authed' if request.session.get('uid') else 'guest' }}">
+<a class="skip" href="#contenido">Saltar al contenido</a>
 {% if request.session.get('uid') %}
+{% set nav = [
+  ('/', 'Inicio', 'home'),
+  ('/familias', 'Familias', 'users'),
+  ('/clases', 'Clases', 'calendar'),
+  ('/dinero', 'Dinero', 'wallet'),
+  ('/materiales', 'Materiales', 'palette'),
+  ('/ajustes', 'Ajustes', 'settings'),
+] %}
 <header class="top">
-  <a class="brand" href="/"><span class="logo">🍎</span> Mi Tutoría</a>
-  <nav>
-    <a href="/" class="{{ 'on' if path == '/' }}">Inicio</a>
-    <a href="/familias" class="{{ 'on' if path.startswith('/familias') or path.startswith('/ninos') }}">Familias</a>
-    <a href="/clases" class="{{ 'on' if path.startswith('/clases') }}">Clases</a>
-    <a href="/dinero" class="{{ 'on' if path.startswith('/dinero') }}">Dinero</a>
-    <a href="/materiales" class="{{ 'on' if path.startswith('/materiales') }}">Materiales</a>
-    <a href="/ajustes" class="{{ 'on' if path.startswith('/ajustes') }}">Ajustes</a>
-    <a href="/?lang=es" target="_blank" rel="noopener">Mi página ↗</a>
+  <a class="brand" href="/" aria-label="Mi Tutoría, inicio"><img src="/static/icon.svg" alt="" width="34" height="34"><span>Mi Tutoría</span></a>
+  <nav class="topnav" aria-label="Principal">
+    {% for href, label, ic in nav %}
+    {% set on = (path == '/') if href == '/' else (path.startswith(href) or (href == '/familias' and path.startswith('/ninos'))) %}
+    <a href="{{ href }}" class="{{ 'on' if on }}" {{ 'aria-current=page' if on }}>{{ icon(ic, 18) }}<span>{{ label }}</span></a>
+    {% endfor %}
   </nav>
-  <form method="post" action="/logout" class="logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Salir</button></form>
+  <a class="mypage" href="/?lang=es" target="_blank" rel="noopener" title="Ver mi página para padres">{{ icon('globe', 18) }}<span>Mi página</span></a>
+  <form method="post" action="/logout" class="logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link" title="Cerrar sesión">{{ icon('logout', 18) }}<span>Salir</span></button></form>
 </header>
+<nav class="tabbar" aria-label="Principal">
+  {% for href, label, ic in nav if href != '/ajustes' %}
+  {% set on = (path == '/') if href == '/' else (path.startswith(href) or (href == '/familias' and path.startswith('/ninos'))) %}
+  <a href="{{ href }}" class="{{ 'on' if on }}" {{ 'aria-current=page' if on }}>{{ icon(ic, 22) }}<span>{{ label }}</span></a>
+  {% endfor %}
+</nav>
 {% endif %}
-<main class="wrap">
-  {% for kind, msg in flashes %}<div class="flash {{ kind }}">{{ msg }}</div>{% endfor %}
+<main class="wrap" id="contenido">
+  <div class="flashes" role="status" aria-live="polite">
+  {% for kind, msg in flashes %}<div class="flash {{ kind }}">{{ icon({'error':'alert','warn':'alert','info':'info'}.get(kind, 'check-circle'), 18) }}<span>{{ msg }}</span><button type="button" class="flash-x" data-dismiss aria-label="Cerrar">{{ icon('x', 16) }}</button></div>{% endfor %}
+  </div>
   {% block content %}{% endblock %}
 </main>
-<script src="/static/app.js?v=1"></script>
+<div id="busy" class="busy" hidden role="alertdialog" aria-modal="true" aria-labelledby="busy-msg">
+  <div class="busy-card">
+    <div class="busy-art"><span class="spinner"></span>{{ icon('sparkles', 22, 'busy-spark') }}</div>
+    <p id="busy-msg">Trabajando…</p>
+    <div class="busy-bar"><span></span></div>
+  </div>
+</div>
+<script src="/static/app.js?v=2"></script>
 </body>
 </html>

@@ -1,19 +1,20 @@
 {% extends "base.html" %}
 {% import "_m.html" as m with context %}
+{% from "_m.html" import icon, empty, avatar %}
 {% block title %}Familias{% endblock %}
 {% block content %}
-<div class="hero">
-  <div><h1>Familias</h1><p class="muted" style="margin:0">Todas las familias interesadas y las que ya toman clases.</p></div>
-  <button class="btn primary" data-toggle="nueva">+ Nueva familia</button>
-</div>
+<section class="hero">
+  <div><span class="eyebrow">{{ icon('users', 14) }} Tus familias</span><h1>Familias</h1><p class="muted">Las interesadas y las que ya toman clases contigo.</p></div>
+  <button class="btn primary" data-toggle="nueva" aria-controls="nueva">{{ icon('plus', 18) }} Nueva familia</button>
+</section>
 
-<div class="filters">
-  <a class="btn {{ 'primary' if not estado }}" href="/familias">Todas</a>
-  {% for st in statuses %}<a class="btn {{ 'primary' if estado == st }}" href="/familias?estado={{ st }}">{{ FAMILY_LABELS[st] }}</a>{% endfor %}
-</div>
+<nav class="segs" aria-label="Filtrar por estado">
+  <a class="seg {{ 'on' if not estado }}" href="/familias" {{ 'aria-current=page' if not estado }}>Todas</a>
+  {% for st in statuses %}<a class="seg {{ 'on' if estado == st }}" href="/familias?estado={{ st }}" {{ 'aria-current=page' if estado == st }}>{{ FAMILY_LABELS[st] }}</a>{% endfor %}
+</nav>
 
 <div class="card" id="nueva" {% if rows %}hidden{% endif %}>
-  <h2>Registrar familia</h2>
+  <h2>{{ icon('plus') }} Registrar familia</h2>
   <form method="post" action="/familias/nueva">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <div class="grid2 tight">
@@ -25,26 +26,26 @@
       <label>Estado<select name="status">{% for st in ['interesada','evaluacion','activa'] %}<option value="{{ st }}">{{ FAMILY_LABELS[st] }}</option>{% endfor %}</select></label>
     </div>
     <label>Notas<textarea name="notes" rows="2" placeholder="Qué busca la familia, horarios que le sirven…"></textarea></label>
-    <button class="btn primary">Guardar familia</button>
+    <div class="actions"><button class="btn primary">{{ icon('check', 18) }} Guardar familia</button><button type="button" class="btn ghost" data-toggle="nueva">Cancelar</button></div>
   </form>
 </div>
 
-<div class="card scroll">
-  {% if rows %}
-  <table class="t">
-    <tr><th>Familia</th><th>Niños</th><th>Teléfono</th><th>Estado</th><th>Saldo</th></tr>
-    {% for f, b in rows %}
-    <tr>
-      <td><a href="/familias/{{ f.id }}"><strong>{{ f.parent_name }}</strong></a>{% if f.source %}<br><span class="muted small">{{ f.source }}</span>{% endif %}</td>
-      <td>{% for c in f.children %}<a href="/ninos/{{ c.id }}">{{ c.name }}</a> <span class="muted small">({{ m.age(c) }})</span>{% if not loop.last %}<br>{% endif %}{% else %}<span class="muted">—</span>{% endfor %}</td>
-      <td>{{ f.phone or '—' }}</td>
-      <td><span class="pill st-{{ f.status }}">{{ FAMILY_LABELS[f.status] }}</span></td>
-      <td>{% if b > 0 %}<span class="due-text"><strong>Debe {{ money(b) }}</strong></span>{% elif b < 0 %}<span class="muted">A favor {{ money(-b) }}</span>{% else %}<span class="muted">Al día</span>{% endif %}</td>
-    </tr>
-    {% endfor %}
-  </table>
+<section class="card" style="padding:8px">
+  {% for f, b in rows %}
+  <a class="fam" href="/familias/{{ f.id }}">
+    {{ avatar(f.parent_name, loop.index0) }}
+    <span class="fam-main">
+      <strong>{{ f.parent_name }}{% if f.is_new %} <span class="badge star">Nueva</span>{% endif %}</strong>
+      <span class="kids">{% for c in f.children %}{{ c.name }} ({{ m.age(c)|striptags }}){% if not loop.last %}, {% endif %}{% else %}Sin niños registrados{% endfor %}</span>
+      {% if f.phone or f.source %}<span class="muted small">{% if f.phone %}{{ f.phone }}{% endif %}{% if f.phone and f.source %} · {% endif %}{% if f.source %}{{ f.source }}{% endif %}</span>{% endif %}
+    </span>
+    <span class="fam-side">
+      <span class="pill st-{{ f.status }}">{{ FAMILY_LABELS[f.status] }}</span>
+      <span class="bal">{% if b > 0 %}<span class="money-neg">Debe {{ money(b) }}</span>{% elif b < 0 %}<span class="money-pos">A favor {{ money(-b) }}</span>{% else %}<span class="muted">Al día</span>{% endif %}</span>
+    </span>
+  </a>
   {% else %}
-  <p class="muted">Todavía no hay familias. Cuando alguien te escriba por WhatsApp o Facebook, regístrala aquí.</p>
-  {% endif %}
-</div>
+  {{ empty('users', 'Todavía no hay familias' if not estado else 'No hay familias con este estado', 'Cuando alguien te escriba por WhatsApp o desde tu página, regístrala aquí.') }}
+  {% endfor %}
+</section>
 {% endblock %}

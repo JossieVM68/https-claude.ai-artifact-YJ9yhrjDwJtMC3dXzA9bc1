@@ -3,7 +3,7 @@
 {% block content %}
 <div class="auth">
   <div class="card auth-card">
-    <div class="auth-logo">🍎</div>
+    <img class="auth-logo" src="/static/icon.svg" alt="" width="76" height="76">
     <h1>¡Hola, Josefina!</h1>
     <p class="muted">Entra a tu programa de tutoría.<br>Usa la misma contraseña de Mi Búsqueda.</p>
     <form method="post" action="/login">
@@ -11,7 +11,7 @@
       <label>Contraseña<input type="password" name="password" autocomplete="current-password" required autofocus></label>
       <button class="btn primary full">Entrar</button>
     </form>
-    <p class="small muted center mt">¿Computadora pública? Presiona “Salir” al terminar.</p>
+    <p class="small muted center mt">¿Computadora pública? Presiona «Salir» al terminar.<br><a href="/?lang=es">Ver mi página para padres</a></p>
   </div>
 </div>
 {% endblock %}
